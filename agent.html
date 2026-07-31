@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الوكيل — أكاديمية مرجعي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0a0e1a; --surface:#111827; --surface2:#1a2235; --accent:#3b82f6; --accent2:#06b6d4;
+    --gold:#f59e0b; --green:#10b981; --red:#ef4444; --purple:#8b5cf6; --text:#f1f5f9; --muted:#64748b; --border:#1e293b;
+  }
+  body.light-mode {
+    --bg:#f4f6fb; --surface:#ffffff; --surface2:#eef1f8; --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:'Cairo',sans-serif; transition:background .2s,color .2s; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--border); background:var(--surface); }
+  .logo { font-family:'Tajawal',sans-serif; font-weight:900; font-size:1.3rem; color:var(--gold); }
+  .header-right { display:flex; align-items:center; gap:10px; position:relative; }
+  .icon-circle { width:38px; height:38px; border-radius:50%; background:var(--surface2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:1.1rem; position:relative; }
+  .notif-dot { position:absolute; top:2px; left:2px; width:9px; height:9px; background:var(--red); border-radius:50%; display:none; }
+  .back-link { color:var(--muted); text-decoration:none; font-weight:700; font-size:.85rem; }
+  main { max-width:1000px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:1.4rem; font-weight:900; margin:0 0 6px; }
+  .subtitle { color:var(--muted); font-size:.85rem; margin-bottom:24px; }
+  #gate-screen, #banned-screen { text-align:center; padding:80px 20px; }
+  #banned-screen, #pending-screen { display:none; }
+  #pending-screen { text-align:center; padding:80px 20px; }
+  .big-icon { font-size:3rem; margin-bottom:14px; }
+  #dashboard { display:none; }
+
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:26px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; text-align:center; }
+  .stat-card .num { font-size:1.7rem; font-weight:900; color:var(--gold); }
+  .stat-card .label { font-size:.75rem; color:var(--muted); margin-top:4px; font-weight:700; }
+
+  .main-tabs { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+  .main-tab { background:var(--surface2); border:1px solid var(--border); color:var(--muted); padding:9px 16px; border-radius:20px; font-weight:800; font-size:.82rem; cursor:pointer; font-family:'Cairo',sans-serif; }
+  .main-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  section.block { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:20px; }
+  section.block h2 { font-size:1rem; font-weight:900; margin:0 0 6px; }
+  .desc { color:var(--muted); font-size:.8rem; margin-bottom:16px; }
+
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th, td { text-align:right; padding:10px 12px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:700; font-size:.75rem; }
+  tr.current-tier { background:var(--surface2); }
+  .tier-badge { font-weight:900; color:var(--gold); }
+
+  input, select, textarea { padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-family:'Cairo',sans-serif; font-size:.85rem; }
+  .btn { border:none; border-radius:10px; padding:10px 18px; font-weight:900; cursor:pointer; font-family:'Cairo',sans-serif; font-size:.85rem; }
+  .btn.primary { background:linear-gradient(135deg,var(--gold),#d97706); color:#1a1200; }
+  .btn.secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  .link-box { background:var(--surface2); border-radius:8px; padding:8px 12px; font-size:.78rem; word-break:break-all; color:var(--accent2); }
+  .copy-btn { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:.72rem; cursor:pointer; font-weight:800; }
+  .empty-note { color:var(--muted); text-align:center; padding:16px; font-size:.85rem; }
+  .notif-item { padding:10px 0; border-bottom:1px solid var(--border); font-size:.85rem; }
+  .notif-item:last-child { border-bottom:none; }
+  .notif-item .time { color:var(--muted); font-size:.72rem; display:block; margin-top:2px; }
+  .report-tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .report-tab { background:var(--surface2); border:1px solid var(--border); color:var(--muted); padding:6px 14px; border-radius:20px; font-weight:800; font-size:.78rem; cursor:pointer; font-family:'Cairo',sans-serif; }
+  .report-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  #onboard-screen { display:none; max-width:520px; margin:0 auto; padding:40px 20px; }
+  .step-slide { display:none; text-align:center; }
+  .step-slide.active { display:block; }
+  .step-slide h2 { font-size:1.2rem; font-weight:900; margin-bottom:14px; }
+  .step-slide p, .step-slide li { color:var(--muted); font-size:.9rem; line-height:1.9; }
+  .step-slide ul { text-align:right; padding-right:20px; }
+  .step-dots { display:flex; justify-content:center; gap:6px; margin:20px 0; }
+  .step-dot { width:8px; height:8px; border-radius:50%; background:var(--border); }
+  .step-dot.active { background:var(--gold); width:22px; border-radius:4px; }
+  .code-avail { font-size:.78rem; margin-top:6px; }
+  .code-avail.ok { color:var(--green); }
+  .code-avail.taken { color:var(--red); }
+
+  .notif-panel { position:absolute; top:48px; left:0; background:var(--surface); border:1px solid var(--border); border-radius:14px; width:320px; max-height:400px; overflow-y:auto; box-shadow:0 12px 32px rgba(0,0,0,.4); display:none; z-index:200; padding:10px; }
+  .notif-panel.open { display:block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-right">
+    <div class="icon-circle" id="notif-bell" onclick="toggleNotifPanel()">🔔<span class="notif-dot" id="notif-dot"></span></div>
+    <div class="icon-circle" id="theme-toggle-icon" onclick="toggleAgentTheme()">🌙</div>
+    <div class="notif-panel" id="notif-panel"></div>
+  </div>
+  <div class="logo">👑 لوحة الوكيل</div>
+  <a class="back-link" href="index2.html">↩ رجوع للموقع</a>
+</header>
+
+<main>
+  <div id="gate-screen"><div class="empty-note">جاري التحقق...</div></div>
+
+  <div id="banned-screen">
+    <div class="big-icon">🚫</div>
+    <h1>حسابك كوكيل متوقف حاليًا</h1>
+    <p style="color:var(--muted);" id="ban-reason-text"></p>
+    <p style="color:var(--muted);font-size:.85rem;">لو فيه سوء فهم أو عايز توضّح موقفك، تواصل معانا من صفحة الدعم في الكورس</p>
+  </div>
+
+  <div id="pending-screen">
+    <div class="big-icon">⏳</div>
+    <h1>طلبك قيد المراجعة</h1>
+    <p style="color:var(--muted);">هنراجع طلبك ونرد عليك قريب. الكود اللي طلبته: <b id="pending-code-display"></b></p>
+  </div>
+
+  <div id="onboard-screen">
+    <div class="step-dots" id="step-dots"></div>
+
+    <div class="step-slide active" data-step="0">
+      <div class="big-icon">👑</div>
+      <h2>أهلًا بيك في نظام وكلاء أكاديمية مرجعي</h2>
+      <p>بتنشر روابطك الخاصة، وكل طالب يشترك بسببك بتاخد عمولة حقيقية من اشتراكه. خلينا نوريك إزاي بيشتغل النظام قبل ما تقدّم طلبك.</p>
+    </div>
+
+    <div class="step-slide" data-step="1">
+      <div class="big-icon">💰</div>
+      <h2>إزاي تكسب فلوس؟</h2>
+      <ul>
+        <li>عمولتك بتزيد كل ما جبت اشتراكات أكتر (بالدولار التراكمي) — من 25% لحد 50%</li>
+        <li>كل الأرقام شفافة وهتشوفها كاملة بعد ما تنضم</li>
+        <li>لو وصلت لأعلى شريحة، بينضم اسمك رسميًا لفريق تسويق الأكاديمية 🎖️</li>
+      </ul>
+    </div>
+
+    <div class="step-slide" data-step="2">
+      <div class="big-icon">🤝</div>
+      <h2>تقدر تجنّد وكلاء جداد كمان</h2>
+      <ul>
+        <li>عندك نوعين روابط: رابط عادي لجذب طلاب، ورابط خاص لتجنيد وكلاء جداد</li>
+        <li>أي وكيل جديد ينضم برابطك بياخد +5% بونص فوق شريحته من أول يوم</li>
+        <li>وإنت بتاخد عمولة إشراف من نشاطه المستقبلي</li>
+      </ul>
+    </div>
+
+    <div class="step-slide" data-step="3">
+      <div class="big-icon">💸</div>
+      <h2>الدفع والقواعد</h2>
+      <ul>
+        <li>سحب أسبوعي تلقائي لما رصيدك يوصل 100ج على أي محفظة كاش</li>
+        <li>الكود بتاعك لازم يكون فريد، لغاية 10 حروف/أرقام إنجليزية</li>
+        <li>أي نشاط مشبوه ممكن يوقف حسابك، وتقدر تستأنف عن طريق الدعم</li>
+      </ul>
+    </div>
+
+    <div class="step-slide" data-step="4">
+      <div class="big-icon">📝</div>
+      <h2>جاهز تقدّم طلبك؟</h2>
+      <div style="text-align:right;">
+        <label style="display:block;font-weight:800;font-size:.82rem;margin:14px 0 6px;">الكود اللي عايزه (لغاية 10 حروف/أرقام إنجليزية)</label>
+        <input type="text" id="apply-code" maxlength="10" style="width:100%;" oninput="checkCodeAvailability()">
+        <div class="code-avail" id="code-avail-msg"></div>
+
+        <label style="display:block;font-weight:800;font-size:.82rem;margin:14px 0 6px;">كود وكيل مُجنِّد (اختياري) — لو حد عرض عليك الشغل، اكتب كوده هنا وتاخد عمولة أعلى من البداية</label>
+        <input type="text" id="apply-referrer" maxlength="10" style="width:100%;">
+      </div>
+      <div id="apply-error" style="color:var(--red);font-size:.85rem;margin-top:10px;"></div>
+      <button class="btn primary" style="width:100%;margin-top:16px;" onclick="submitApplication()">تقديم طلب الانضمام</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:20px;">
+      <button class="btn secondary" id="step-back-btn" onclick="stepNav(-1)" style="visibility:hidden;">→ السابق</button>
+      <button class="btn primary" id="step-next-btn" onclick="stepNav(1)">التالي ←</button>
+    </div>
+  </div>
+
+  <div id="dashboard">
+    <h1>أهلًا بيك في فريق الوكلاء 👑</h1>
+    <div class="subtitle">شريحتك الحالية: <span id="current-tier-name" class="tier-badge">—</span> — عمولتك <span id="current-commission-pct">—</span>%</div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="num" id="stat-total-usd">—</div><div class="label">💵 دولار جبته تراكمي</div></div>
+      <div class="stat-card"><div class="num" id="stat-balance">—</div><div class="label">💰 رصيدك الحالي (جنيه)</div></div>
+      <div class="stat-card"><div class="num" id="stat-next-tier">—</div><div class="label">🎯 باقيلك للشريحة الجاية</div></div>
+    </div>
+
+    <div class="main-tabs">
+      <button class="main-tab active" onclick="switchMainTab('overview')">📈 نظرة عامة</button>
+      <button class="main-tab" onclick="switchMainTab('codes')">🔗 البرموكودات</button>
+      <button class="main-tab" onclick="switchMainTab('payments')">💸 تاريخ الدفع</button>
+      <button class="main-tab" onclick="switchMainTab('settings')">⚙️ إعداداتي</button>
+      <button class="main-tab" onclick="switchMainTab('contests')">🏆 المسابقات ولوحة الشرف</button>
+    </div>
+
+    <div class="tab-panel active" id="tabpanel-overview">
+      <section class="block">
+        <h2>📈 خطة التدرج في العمولة</h2>
+        <div class="desc">كل الأرقام واضحة — مفيش مفاجآت. عند وصولك لشريحة "النخبة"، بينضم اسمك رسميًا لفريق تسويق الموقع 🎖️</div>
+        <div id="tiers-table-wrap"><div class="empty-note">جاري التحميل...</div></div>
+        <p style="color:var(--muted);font-size:.78rem;margin-top:10px;">+ عمولة إشراف <span id="supervision-pct">2</span>% لو جنّدت وكيل جديد وبدأ يشتغل — ومكافآت إضافية من الأدمن حسب أدائك 🎁</p>
+      </section>
+      <section class="block">
+        <h2>📊 تقرير الأرباح</h2>
+        <div class="report-tabs">
+          <button class="report-tab active" onclick="loadReport('today')">اليوم</button>
+          <button class="report-tab" onclick="loadReport('week')">أسبوعي</button>
+          <button class="report-tab" onclick="loadReport('month')">شهري</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+          <input type="date" id="report-from"> إلى <input type="date" id="report-to">
+          <button class="btn secondary" onclick="loadReport('custom')">تطبيق</button>
+        </div>
+        <div id="report-wrap"><div class="empty-note">اختر فترة</div></div>
+      </section>
+    </div>
+
+    <div class="tab-panel" id="tabpanel-codes">
+      <section class="block">
+        <h2>🔗 أكوادك الترويجية</h2>
+        <div class="desc">كل كود ليه رابط خاص بيه — لو حد دخل من الرابط، بيتحسب لك حتى لو ما كتبش الكود يدويًا</div>
+        <div id="promo-codes-wrap"><div class="empty-note">جاري التحميل...</div></div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="new-code-input" placeholder="اسم كود جديد" maxlength="10">
+          <select id="new-code-type"><option value="student">كود طالب عادي</option><option value="agent_recruit">كود تجنيد وكيل جديد</option></select>
+          <button class="btn primary" onclick="createPromoCode()">+ إنشاء كود</button>
+        </div>
+        <div id="new-code-error" style="color:var(--red);font-size:.82rem;margin-top:6px;"></div>
+      </section>
+    </div>
+
+    <div class="tab-panel" id="tabpanel-payments">
+      <section class="block">
+        <h2>💸 تاريخ الدفع</h2>
+        <div class="desc">اعرف اتدفعلك امتى وبكام</div>
+        <div class="report-tabs">
+          <button class="report-tab active" onclick="loadPayoutHistory('week')">أسبوع</button>
+          <button class="report-tab" onclick="loadPayoutHistory('month')">شهر</button>
+          <button class="report-tab" onclick="loadPayoutHistory('year')">العام الحالي</button>
+          <button class="report-tab" onclick="loadPayoutHistory('lastyear')">العام الماضي</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+          <input type="date" id="payout-from"> إلى <input type="date" id="payout-to">
+          <button class="btn secondary" onclick="loadPayoutHistory('custom')">تطبيق</button>
+        </div>
+        <div id="payout-history-wrap"><div class="empty-note">اختر فترة</div></div>
+      </section>
+    </div>
+
+    <div class="tab-panel" id="tabpanel-settings">
+      <section class="block">
+        <h2>⚙️ إعداداتي (نظام الوكلاء بس)</h2>
+        <div class="desc">الاسم ده هيظهر بس في نظام الوكلاء (لوحة الشرف مثلًا)، مش هيغيّر اسمك في باقي الموقع</div>
+        <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:6px;">اسمك كوكيل</label>
+        <input type="text" id="agent-display-name" style="width:100%;max-width:300px;">
+        <button class="btn secondary" onclick="saveAgentDisplayName()" style="margin-top:8px;">💾 حفظ الاسم</button>
+        <div id="name-status" style="color:var(--green);font-size:.82rem;margin-top:6px;"></div>
+
+        <div style="border-top:1px solid var(--border);margin-top:20px;padding-top:20px;">
+          <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:6px;">رقم استلام الفلوس</label>
+          <select id="cashout-wallet">
+            <option value="vodafone_cash">Vodafone Cash</option>
+            <option value="etisalat_cash">Etisalat Cash</option>
+            <option value="orange_cash">Orange Cash</option>
+            <option value="we_pay">WE Pay</option>
+          </select>
+          <input type="tel" id="cashout-phone" placeholder="01xxxxxxxxx">
+          <button class="btn secondary" onclick="saveCashoutInfo()">💾 حفظ</button>
+          <div id="cashout-status" style="color:var(--green);font-size:.82rem;margin-top:8px;"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-panel" id="tabpanel-contests">
+      <section class="block">
+        <h2>🏆 مسابقات الوكلاء</h2>
+        <div class="empty-note">قريبًا — مسابقات دورية بجوائز إضافية لأنشط الوكلاء 🎁</div>
+      </section>
+      <section class="block">
+        <h2>🥇 لوحة الشرف — أفضل الوكلاء</h2>
+        <div id="agent-leaderboard-wrap"><div class="empty-note">جاري التحميل...</div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="shared-footer-slot"></div>
+<script src="site-init.js" defer></script>
+
+<script>
+const SUPABASE_URL = 'https://gumgztycbubrpnlqlvej.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_h4iyIIyWH9-xBGwac9C2SQ_AH0b6Lmk';
+let supabaseClient = null;
+let currentUser = null;
+let tiersData = [];
+let currentStep = 0;
+const TOTAL_STEPS = 5;
+
+function toggleAgentTheme() {
+  document.body.classList.toggle('light-mode');
+  document.getElementById('theme-toggle-icon').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+  localStorage.setItem('agentTheme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+}
+if (localStorage.getItem('agentTheme') === 'light') document.body.classList.add('light-mode');
+
+async function initPage() {
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  if (typeof initSiteControl === 'function') initSiteControl();
+  document.getElementById('theme-toggle-icon').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+  const { data } = await supabaseClient.auth.getUser();
+  currentUser = data.user;
+  if (!currentUser) {
+    document.getElementById('gate-screen').innerHTML = '<div class="empty-note">لازم تسجّل دخول الأول. <a href="index.html" style="color:var(--accent2);">تسجيل الدخول</a></div>';
+    return;
+  }
+
+  const { data: agentRow } = await supabaseClient.from('agents').select('*').eq('user_id', currentUser.id).maybeSingle();
+
+  if (agentRow) {
+    if (agentRow.status === 'banned') {
+      document.getElementById('gate-screen').style.display = 'none';
+      document.getElementById('banned-screen').style.display = 'block';
+      document.getElementById('ban-reason-text').textContent = agentRow.ban_reason ? 'السبب: ' + agentRow.ban_reason : '';
+      return;
+    }
+    document.getElementById('gate-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    document.getElementById('cashout-phone').value = agentRow.cashout_phone || '';
+    document.getElementById('cashout-wallet').value = agentRow.cashout_wallet || 'vodafone_cash';
+    document.getElementById('agent-display-name').value = agentRow.agent_display_name || agentRow.display_name || '';
+    loadDashboardData();
+    return;
+  }
+
+  const { data: pendingApp } = await supabaseClient.from('agent_applications').select('*').eq('user_id', currentUser.id).eq('status', 'pending').maybeSingle();
+  if (pendingApp) {
+    document.getElementById('gate-screen').style.display = 'none';
+    document.getElementById('pending-screen').style.display = 'block';
+    document.getElementById('pending-code-display').textContent = pendingApp.requested_code;
+    return;
+  }
+
+  document.getElementById('gate-screen').style.display = 'none';
+  document.getElementById('onboard-screen').style.display = 'block';
+  renderStepDots();
+}
+
+function renderStepDots() {
+  document.getElementById('step-dots').innerHTML = Array.from({ length: TOTAL_STEPS }, (_, i) =>
+    `<div class="step-dot ${i === currentStep ? 'active' : ''}"></div>`).join('');
+}
+
+function stepNav(dir) {
+  const next = currentStep + dir;
+  if (next < 0 || next >= TOTAL_STEPS) return;
+  document.querySelector(`.step-slide[data-step="${currentStep}"]`).classList.remove('active');
+  currentStep = next;
+  document.querySelector(`.step-slide[data-step="${currentStep}"]`).classList.add('active');
+  renderStepDots();
+  document.getElementById('step-back-btn').style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+  document.getElementById('step-next-btn').style.display = currentStep === TOTAL_STEPS - 1 ? 'none' : 'inline-block';
+}
+
+let _codeCheckTimeout = null;
+function checkCodeAvailability() {
+  clearTimeout(_codeCheckTimeout);
+  const el = document.getElementById('apply-code');
+  const msgEl = document.getElementById('code-avail-msg');
+  el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  const code = el.value;
+  if (!code) { msgEl.textContent = ''; return; }
+  msgEl.textContent = 'جاري التحقق...'; msgEl.className = 'code-avail';
+  _codeCheckTimeout = setTimeout(async () => {
+    const { data } = await supabaseClient.from('promo_codes').select('code').eq('code', code).maybeSingle();
+    const { data: pendingApp } = await supabaseClient.from('agent_applications').select('id').eq('requested_code', code).eq('status', 'pending').maybeSingle();
+    if (data || pendingApp) { msgEl.textContent = '❌ الكود ده متاخد، اختار كود تاني'; msgEl.className = 'code-avail taken'; }
+    else { msgEl.textContent = '✅ الكود متاح'; msgEl.className = 'code-avail ok'; }
+  }, 500);
+}
+
+async function submitApplication() {
+  const code = document.getElementById('apply-code').value.trim();
+  const referrer = document.getElementById('apply-referrer').value.trim().toUpperCase();
+  const errEl = document.getElementById('apply-error');
+  errEl.textContent = '';
+
+  if (!code || code.length > 10 || !/^[A-Z0-9]+$/.test(code)) {
+    errEl.textContent = 'اكتب كود صحيح (حروف إنجليزية أو أرقام، لغاية 10)'; return;
+  }
+  const { data: existing } = await supabaseClient.from('promo_codes').select('code').eq('code', code).maybeSingle();
+  if (existing) { errEl.textContent = 'الكود ده متاخد بالفعل، اختار كود تاني'; return; }
+
+  if (referrer) {
+    const { data: refCode } = await supabaseClient.from('promo_codes').select('code').eq('code', referrer).eq('code_type', 'agent_recruit').maybeSingle();
+    if (!refCode) { errEl.textContent = 'كود الوكيل المُجنِّد ده مش موجود أو مش كود تجنيد صحيح'; return; }
+  }
+
+  const { error } = await supabaseClient.from('agent_applications').insert({
+    user_id: currentUser.id, email: currentUser.email,
+    display_name: currentUser.user_metadata?.display_name || null,
+    requested_code: code, referred_by_agent_code: referrer || null,
+  });
+  if (error) { errEl.textContent = 'حصل خطأ: ' + error.message; return; }
+  window.location.reload();
+}
+
+function switchMainTab(tab) {
+  document.querySelectorAll('.main-tab').forEach((el, i) => el.classList.toggle('active', ['overview','codes','payments','settings','contests'][i] === tab));
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+  document.getElementById('tabpanel-' + tab).classList.add('active');
+  if (tab === 'contests') loadAgentLeaderboard();
+  if (tab === 'payments') loadPayoutHistory('week');
+}
+
+async function loadDashboardData() {
+  await Promise.all([loadTiersAndStats(), loadPromoCodes(), loadNotifications()]);
+  loadReport('today');
+}
+
+async function loadTiersAndStats() {
+  const { data: tiers } = await supabaseClient.from('agent_tiers').select('*').order('sort_order');
+  tiersData = tiers || [];
+  const { data: totalUsd } = await supabaseClient.rpc('agent_total_usd', { uid: currentUser.id });
+  const { data: balance } = await supabaseClient.rpc('agent_balance', { uid: currentUser.id });
+  const { data: settings } = await supabaseClient.from('agent_settings').select('*').eq('id', 1).maybeSingle();
+  if (settings) document.getElementById('supervision-pct').textContent = settings.recruit_supervision_pct ?? settings.supervision_commission_pct ?? 2;
+
+  const usd = totalUsd ?? 0;
+  document.getElementById('stat-total-usd').textContent = '$' + usd.toFixed(1);
+  document.getElementById('stat-balance').textContent = (balance ?? 0) + 'ج';
+
+  let current = tiersData[0], next = null;
+  for (let i = 0; i < tiersData.length; i++) {
+    if (tiersData[i].min_usd <= usd) current = tiersData[i];
+    if (tiersData[i].min_usd > usd) { next = tiersData[i]; break; }
+  }
+  document.getElementById('current-tier-name').textContent = current ? current.tier_name : '—';
+  document.getElementById('current-commission-pct').textContent = current ? current.commission_pct : '—';
+  document.getElementById('stat-next-tier').textContent = next ? '$' + (next.min_usd - usd).toFixed(1) : '🏆 أعلى شريحة';
+
+  const tableWrap = document.getElementById('tiers-table-wrap');
+  tableWrap.innerHTML = `<table><thead><tr><th>الشريحة</th><th>يبدأ من</th><th>العمولة</th><th></th></tr></thead><tbody>
+    ${tiersData.map(t => `<tr class="${current && t.id === current.id ? 'current-tier' : ''}">
+      <td class="tier-badge">${escapeHtml(t.tier_name)}</td>
+      <td>$${t.min_usd}</td>
+      <td>${t.commission_pct}%</td>
+      <td>${t.joins_marketing_team ? '🎖️ فريق التسويق' : (current && t.id === current.id ? '👈 إنت هنا' : '')}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function createPromoCode() {
+  const inputEl = document.getElementById('new-code-input');
+  const errEl = document.getElementById('new-code-error');
+  const code = inputEl.value.trim().toUpperCase();
+  const codeType = document.getElementById('new-code-type').value;
+  errEl.textContent = '';
+  if (!code || code.length > 10 || !/^[A-Z0-9]+$/.test(code)) { errEl.textContent = 'الكود لازم يكون حروف إنجليزية أو أرقام بس، لغاية 10'; return; }
+
+  const { error } = await supabaseClient.from('promo_codes').insert({ code, agent_id: currentUser.id, code_type: codeType });
+  if (error) { errEl.textContent = error.code === '23505' ? 'الكود ده مستخدم بالفعل' : 'حصل خطأ: ' + error.message; return; }
+  inputEl.value = '';
+  loadPromoCodes();
+}
+
+async function loadPromoCodes() {
+  const wrap = document.getElementById('promo-codes-wrap');
+  const { data: codes } = await supabaseClient.from('promo_codes').select('*').eq('agent_id', currentUser.id);
+  if (!codes || !codes.length) { wrap.innerHTML = '<div class="empty-note">لسه معملتش أي كود</div>'; return; }
+
+  const { data: commissions } = await supabaseClient.from('agent_commissions').select('promo_code, amount_egp').eq('agent_id', currentUser.id).eq('commission_type', 'referral');
+  const byCode = {};
+  (commissions || []).forEach(c => {
+    if (!byCode[c.promo_code]) byCode[c.promo_code] = { count: 0, total: 0 };
+    byCode[c.promo_code].count++;
+    byCode[c.promo_code].total += Number(c.amount_egp);
+  });
+
+  const baseUrl = window.location.origin + window.location.pathname.replace('agent.html', '');
+  wrap.innerHTML = `<table><thead><tr><th>الكود</th><th>النوع</th><th>الكود (نسخ)</th><th>الرابط (نسخ)</th><th>مشتركين</th><th>أرباح</th></tr></thead><tbody>
+    ${codes.map(c => {
+      const stats = byCode[c.code] || { count: 0, total: 0 };
+      const isRecruit = c.code_type === 'agent_recruit';
+      const link = isRecruit ? `${baseUrl}agent.html?recruit=${c.code}` : `${baseUrl}index.html?ref=${c.code}`;
+      return `<tr>
+        <td class="tier-badge">${escapeHtml(c.code)}</td>
+        <td>${isRecruit ? '🤝 تجنيد وكيل' : '👤 طالب'}</td>
+        <td><span id="codeonly-${c.code}">${escapeHtml(c.code)}</span> <button class="copy-btn" onclick="copyText('codeonly-${c.code}')">نسخ</button></td>
+        <td><span class="link-box" id="link-${c.code}">${link}</span> <button class="copy-btn" onclick="copyText('link-${c.code}')">نسخ</button></td>
+        <td>${stats.count}</td>
+        <td>${stats.total}ج</td>
+      </tr>`;
+    }).join('')}
+  </tbody></table>`;
+}
+
+function copyText(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => alert('✅ اتنسخ'));
+}
+
+async function saveAgentDisplayName() {
+  const name = document.getElementById('agent-display-name').value.trim();
+  const { error } = await supabaseClient.from('agents').update({ agent_display_name: name }).eq('user_id', currentUser.id);
+  document.getElementById('name-status').textContent = error ? 'حصل خطأ' : '✅ اتحفظ';
+}
+
+async function saveCashoutInfo() {
+  const phone = document.getElementById('cashout-phone').value.trim();
+  const wallet = document.getElementById('cashout-wallet').value;
+  const { error } = await supabaseClient.from('agents').update({ cashout_phone: phone, cashout_wallet: wallet }).eq('user_id', currentUser.id);
+  document.getElementById('cashout-status').textContent = error ? 'حصل خطأ' : '✅ اتحفظ';
+}
+
+async function loadNotifications() {
+  const { data } = await supabaseClient.from('agent_notifications').select('*').eq('agent_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+  const panel = document.getElementById('notif-panel');
+  if (!data || !data.length) { panel.innerHTML = '<div class="empty-note">مفيش إشعارات لسه</div>'; return; }
+  const unread = data.filter(n => !n.read).length;
+  document.getElementById('notif-dot').style.display = unread ? 'block' : 'none';
+  panel.innerHTML = data.map(n => `<div class="notif-item">${escapeHtml(n.message)}<span class="time">${new Date(n.created_at).toLocaleString('ar-EG')}</span></div>`).join('');
+}
+
+function toggleNotifPanel() {
+  const panel = document.getElementById('notif-panel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    supabaseClient.from('agent_notifications').update({ read: true }).eq('agent_id', currentUser.id).eq('read', false).then(() => {
+      document.getElementById('notif-dot').style.display = 'none';
+    });
+  }
+}
+
+async function loadAgentLeaderboard() {
+  const wrap = document.getElementById('agent-leaderboard-wrap');
+  const { data: settings } = await supabaseClient.from('agent_leaderboard_settings').select('*').eq('id', 1).maybeSingle();
+  const showCount = settings ? settings.show_count : 10;
+  const showNumbers = settings ? settings.show_numbers : false;
+
+  const { data: agentsData } = await supabaseClient.from('agents').select('user_id, agent_display_name, display_name, email').eq('status', 'active');
+  if (!agentsData || !agentsData.length) { wrap.innerHTML = '<div class="empty-note">لسه مفيش بيانات كفاية</div>'; return; }
+
+  const withUsd = await Promise.all(agentsData.map(async a => {
+    const { data: usd } = await supabaseClient.rpc('agent_total_usd', { uid: a.user_id });
+    return { ...a, usd: usd ?? 0 };
+  }));
+  withUsd.sort((a, b) => b.usd - a.usd);
+  const top = withUsd.slice(0, showCount);
+
+  wrap.innerHTML = `<table><thead><tr><th>#</th><th>الوكيل</th>${showNumbers ? '<th>الدولار</th>' : ''}</tr></thead><tbody>
+    ${top.map((a, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(a.agent_display_name || a.display_name || 'وكيل')}</td>${showNumbers ? `<td>$${a.usd.toFixed(1)}</td>` : ''}</tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function loadReport(period) {
+  document.querySelectorAll('#tabpanel-overview .report-tab').forEach(t => t.classList.remove('active'));
+  if (event && event.currentTarget && event.currentTarget.classList.contains('report-tab')) event.currentTarget.classList.add('active');
+
+  const range = periodToRange(period, 'report-from', 'report-to');
+  if (!range) return;
+
+  const { data } = await supabaseClient.from('agent_commissions').select('*').eq('agent_id', currentUser.id)
+    .gte('created_at', range.from.toISOString()).lte('created_at', range.to.toISOString()).order('created_at', { ascending: false });
+
+  const wrap = document.getElementById('report-wrap');
+  if (!data || !data.length) { wrap.innerHTML = '<div class="empty-note">مفيش عمولات في الفترة دي</div>'; return; }
+  const total = data.reduce((s, c) => s + Number(c.amount_egp), 0);
+  const typeNames = { referral: 'إحالة', supervision: 'إشراف', bonus: 'مكافأة' };
+  wrap.innerHTML = `<div style="font-weight:900;margin-bottom:10px;">الإجمالي: <span style="color:var(--green);">${total}ج</span> من ${data.length} عملية</div>
+    <table><thead><tr><th>النوع</th><th>الكود</th><th>المبلغ</th><th>التاريخ</th></tr></thead><tbody>
+    ${data.map(c => `<tr><td>${typeNames[c.commission_type] || c.commission_type}</td><td>${escapeHtml(c.promo_code || '—')}</td><td>${c.amount_egp}ج</td><td>${new Date(c.created_at).toLocaleDateString('ar-EG')}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function loadPayoutHistory(period) {
+  document.querySelectorAll('#tabpanel-payments .report-tab').forEach(t => t.classList.remove('active'));
+  if (event && event.currentTarget && event.currentTarget.classList.contains('report-tab')) event.currentTarget.classList.add('active');
+
+  const range = periodToRange(period, 'payout-from', 'payout-to');
+  if (!range) return;
+
+  const { data } = await supabaseClient.from('agent_payouts').select('*').eq('agent_id', currentUser.id)
+    .gte('created_at', range.from.toISOString()).lte('created_at', range.to.toISOString()).order('created_at', { ascending: false });
+
+  const wrap = document.getElementById('payout-history-wrap');
+  if (!data || !data.length) { wrap.innerHTML = '<div class="empty-note">مفيش عمليات سحب في الفترة دي</div>'; return; }
+  const statusNames = { pending: '⏳ قيد التنفيذ', paid: '✅ اتحوّلت', rejected: '❌ ملغاة' };
+  wrap.innerHTML = `<table><thead><tr><th>المبلغ</th><th>الحالة</th><th>تاريخ الطلب</th><th>تاريخ التحويل</th></tr></thead><tbody>
+    ${data.map(p => `<tr><td>${p.amount_egp}ج</td><td>${statusNames[p.status] || p.status}</td><td>${new Date(p.created_at).toLocaleDateString('ar-EG')}</td><td>${p.paid_at ? new Date(p.paid_at).toLocaleDateString('ar-EG') : '—'}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function periodToRange(period, fromId, toId) {
+  const now = new Date();
+  let from, to = now;
+  if (period === 'today') { from = new Date(); from.setHours(0,0,0,0); }
+  else if (period === 'week') { from = new Date(Date.now() - 7 * 86400000); }
+  else if (period === 'month') { from = new Date(Date.now() - 30 * 86400000); }
+  else if (period === 'year') { from = new Date(now.getFullYear(), 0, 1); }
+  else if (period === 'lastyear') { from = new Date(now.getFullYear() - 1, 0, 1); to = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59); }
+  else if (period === 'custom') {
+    const fromVal = document.getElementById(fromId).value;
+    const toVal = document.getElementById(toId).value;
+    if (!fromVal) return null;
+    from = new Date(fromVal);
+    to = toVal ? new Date(toVal) : now;
+  }
+  return { from, to };
+}
+
+function escapeHtml(str) {
+  if (str == null) return '';
+  return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+(function prefillRecruitCode() {
+  const recruit = new URLSearchParams(window.location.search).get('recruit');
+  if (recruit) {
+    window.addEventListener('load', () => {
+      const el = document.getElementById('apply-referrer');
+      if (el) el.value = recruit.trim().toUpperCase();
+    });
+  }
+})();
+
+window.addEventListener('load', initPage);
+</script>
+</body>
+</html>

@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الأدمن — مُراجِع</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --orange: #f97316;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --border: #1e293b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: 'Cairo', sans-serif; min-height: 100vh;
+  }
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  .logo { font-family:'Tajawal',sans-serif; font-weight:900; font-size:1.3rem; color: var(--accent2); }
+  .back-link { color: var(--muted); text-decoration:none; font-weight:700; font-size:.85rem; }
+  .back-link:hover { color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  #gate-screen, #denied-screen {
+    text-align:center; padding: 100px 20px; color: var(--muted); font-weight:700;
+  }
+  #denied-screen { display:none; }
+  #denied-screen .big { font-size:3rem; margin-bottom:10px; }
+  #denied-screen p { color: var(--text); font-size:1.05rem; }
+
+  #dashboard { display:none; }
+  h1 { font-size:1.4rem; font-weight:900; margin: 0 0 6px; }
+  .subtitle { color: var(--muted); font-size:.85rem; margin-bottom: 26px; }
+
+  .stats-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:14px; margin-bottom: 34px; }
+  .stat-card { background: var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; }
+  .stat-card .num { font-size:1.8rem; font-weight:900; color: var(--accent2); }
+  .stat-card .label { font-size:.78rem; color: var(--muted); margin-top:4px; font-weight:700; }
+
+  section.block { background: var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:22px; }
+  section.block h2 { font-size:1.05rem; font-weight:900; margin:0 0 4px; display:flex; align-items:center; gap:8px; }
+  section.block .desc { color: var(--muted); font-size:.78rem; margin-bottom:16px; }
+
+  table { width:100%; border-collapse: collapse; font-size:.85rem; }
+  th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight:700; font-size:.75rem; }
+  tr:last-child td { border-bottom:none; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:.72rem; font-weight:900; }
+  .badge.warn { background:#f59e0b22; color: var(--orange); }
+  .empty-note { color: var(--muted); font-size:.85rem; text-align:center; padding: 20px 0; }
+  .loading-note { color: var(--muted); font-size:.85rem; text-align:center; padding: 20px 0; }
+  .leader-name { font-weight:800; }
+  .pay-tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .pay-tab { background:var(--surface2); border:1px solid var(--border); color:var(--muted); padding:8px 16px; border-radius:20px; font-weight:800; font-size:.8rem; cursor:pointer; font-family:'Cairo',sans-serif; }
+  .pay-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .proof-link { color:var(--accent2); font-weight:800; text-decoration:none; font-size:.8rem; }
+  .action-btn { border:none; border-radius:8px; padding:6px 12px; font-weight:800; cursor:pointer; font-size:.78rem; font-family:'Cairo',sans-serif; margin-left:4px; }
+  .action-btn.approve { background:var(--green); color:#fff; }
+  .action-btn.reject { background:var(--red); color:#fff; }
+  .action-btn.revoke { background:var(--orange); color:#fff; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📚 مُراجِع — لوحة الأدمن</div>
+  <a class="back-link" href="index2.html">↩ رجوع للموقع</a>
+</header>
+
+<main>
+  <div id="gate-screen">جاري التحقق من الصلاحية...</div>
+
+  <div id="denied-screen">
+    <div class="big">🚫</div>
+    <p>غير مصرح لك بالدخول لهذه الصفحة.</p>
+  </div>
+
+  <div id="dashboard">
+    <h1>نظرة عامة</h1>
+    <div class="subtitle">آخر تحديث: <span id="last-update"></span></div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="num" id="stat-users">—</div><div class="label">👤 مستخدمين مسجّلين (من إطلاق الميزة)</div></div>
+      <div class="stat-card"><div class="num" id="stat-enrollments">—</div><div class="label">🎓 مسجّلين في كورس القواعد</div></div>
+      <div class="stat-card"><div class="num" id="stat-reviews">—</div><div class="label">⭐ عدد التقييمات</div></div>
+      <div class="stat-card"><div class="num" id="stat-avg-rating">—</div><div class="label">📊 متوسط التقييم</div></div>
+      <div class="stat-card"><div class="num" id="stat-pending-payments">—</div><div class="label">💳 طلبات دفع معلّقة</div></div>
+      <div class="stat-card"><div class="num" id="stat-dup-ips">—</div><div class="label">🚩 IPs فيها أكتر من حساب</div></div>
+    </div>
+
+    <section class="block">
+      <h2>💳 المعاملات المالية</h2>
+      <div class="desc">راجع الصورة والبيانات، وافق أو ارفض. تقدر تنقل أي معاملة بين التبويبات بعدين لو اكتشفت إن الفلوس وصلت متأخر أو إنها لم تصل أصلًا</div>
+      <div class="pay-tabs">
+        <button class="pay-tab active" id="paytab-pending" onclick="switchPayTab('pending')">⏳ قيد المراجعة (<span id="count-pending">0</span>)</button>
+        <button class="pay-tab" id="paytab-approved" onclick="switchPayTab('approved')">✔ مقبولة (<span id="count-approved">0</span>)</button>
+        <button class="pay-tab" id="paytab-rejected" onclick="switchPayTab('rejected')">✕ مرفوضة (<span id="count-rejected">0</span>)</button>
+      </div>
+      <div id="payments-wrap"><div class="loading-note">جاري التحميل...</div></div>
+    </section>
+
+    <section class="block">
+      <h2>👑 نظام الوكلاء</h2>
+      <div class="pay-tabs">
+        <button class="pay-tab active" id="agtab-applications" onclick="switchAgentTab('applications')">📥 طلبات الانضمام</button>
+        <button class="pay-tab" id="agtab-payouts" onclick="switchAgentTab('payouts')">💸 طلبات السحب</button>
+        <button class="pay-tab" id="agtab-list" onclick="switchAgentTab('list')">📋 كل الوكلاء</button>
+        <button class="pay-tab" id="agtab-settings" onclick="switchAgentTab('settings')">⚙️ إعدادات لوحة الصدارة</button>
+      </div>
+
+      <div id="agent-tab-applications">
+        <div class="desc">راجع كل طلب — لو وافقت، هيتعمل حساب الوكيل تلقائي بالكود اللي طلبه</div>
+        <div id="agent-applications-wrap"><div class="loading-note">جاري التحميل...</div></div>
+      </div>
+
+      <div id="agent-tab-payouts" style="display:none;">
+        <div class="desc">اتحسبوا أوتوماتيك لما رصيد أي وكيل يوصل للحد الأدنى (<span id="payout-min-display">100</span>ج). دوس "تحديث" كل أسبوع تجيب أي طلبات جديدة</div>
+        <button class="action-btn approve" onclick="refreshPayoutRequests()" style="margin-bottom:14px;">🔄 تحديث طلبات السحب</button>
+        <div id="agent-payouts-wrap"><div class="loading-note">جاري التحميل...</div></div>
+      </div>
+
+      <div id="agent-tab-list" style="display:none;">
+        <div class="desc">لو وكيل معجبكش أو مشكوك فيه، احظره من هنا. تقدر تفكه لاحقًا لو راسلك يوضّح</div>
+        <div id="agents-list-wrap"><div class="loading-note">جاري التحميل...</div></div>
+      </div>
+
+      <div id="agent-tab-settings" style="display:none;">
+        <div class="desc">تحكّم في لوحة صدارة الوكلاء العامة (تظهر للوكلاء نفسهم، من غير أرقام افتراضيًا)</div>
+        <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:6px;">عدد الوكلاء الظاهرين في اللوحة</label>
+        <select id="lb-show-count" style="width:200px;padding:8px 12px;border-radius:8px;background:var(--surface2);color:var(--text);border:1px solid var(--border);margin-bottom:14px;">
+          <option value="3">أفضل 3</option>
+          <option value="5">أفضل 5</option>
+          <option value="10">أفضل 10</option>
+        </select><br>
+        <label style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:.82rem;margin-bottom:14px;cursor:pointer;">
+          <input type="checkbox" id="lb-show-numbers" style="width:18px;height:18px;"> إظهار الأرقام والإحصائيات الفعلية (مش بس الترتيب)
+        </label><br>
+        <button class="action-btn approve" onclick="saveLeaderboardSettings()">💾 حفظ الإعدادات</button>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>📝 تعديل تقدّم طالب في الكورس</h2>
+      <div class="desc">دوّر بالإيميل، حدّد أو ألغِ أي درس يدويًا — مفيد لو فيه شخص اشتكى أو شكّيت في تلاعب</div>
+      <input type="text" id="student-search" placeholder="🔍 فلترة فورية بالإيميل أو الاسم..." oninput="filterStudentList()" style="width:100%;max-width:340px;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Cairo',sans-serif;margin-bottom:10px;">
+      <div id="student-count-note" style="color:var(--muted);font-size:.78rem;margin-bottom:8px;"></div>
+      <div id="student-search-results" style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;"></div>
+      <div id="student-lessons-editor" style="display:none;margin-top:16px;">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+          <label style="font-weight:800;font-size:.82rem;">تقدّم سريع لحد الدرس رقم:</label>
+          <input type="number" id="quick-lesson-jump" min="0" max="24" style="width:80px;padding:8px;">
+          <button class="action-btn approve" onclick="quickJumpToLesson()">تطبيق</button>
+        </div>
+        <div id="student-lessons-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px;margin-bottom:14px;"></div>
+        <button class="action-btn approve" onclick="markAllLessons(true)">✔ علّم كل الدروس (إتمام الكورس)</button>
+        <button class="action-btn reject" onclick="markAllLessons(false)">✕ امسح الكل</button>
+        <button class="action-btn revoke" onclick="saveStudentProgress()">💾 حفظ التعديل</button>
+      </div>
+    </section>
+
+    <section class="block" style="border-color:var(--gold);">
+      <h2>⚡ التحكم الكامل بالموقع</h2>
+      <div class="desc">أي تغيير هنا بيطبّق فورًا على كل الموقع لكل المستخدمين</div>
+
+      <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:6px;">اسم الموقع (بيظهر في كل مكان تلقائيًا)</label>
+      <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
+        <input type="text" id="site-name-input" style="flex:1;min-width:200px;padding:10px 14px;border-radius:8px;background:var(--surface2);color:var(--text);border:1px solid var(--border);">
+        <button class="action-btn approve" onclick="saveSiteName()">💾 حفظ الاسم</button>
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:16px;">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:.85rem;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="maintenance-toggle" style="width:18px;height:18px;"> 🛑 إيقاف الموقع مؤقتًا (وضع الصيانة)
+        </label>
+        <textarea id="maintenance-message" rows="2" placeholder="رسالة اختيارية تظهر للمستخدمين..." style="width:100%;padding:10px 14px;border-radius:8px;background:var(--surface2);color:var(--text);border:1px solid var(--border);font-family:'Cairo',sans-serif;margin-bottom:10px;resize:vertical;"></textarea>
+        <button class="action-btn reject" onclick="saveMaintenanceMode()">💾 حفظ حالة الموقع</button>
+        <div id="maintenance-status" style="color:var(--muted);font-size:.78rem;margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>📋 عناصر تبويب "أخرى"</h2>
+      <div class="desc">أظهر أو أخفِ أي كورس أو صفحة من قائمة "أخرى" اللي بيشوفها المستخدمين</div>
+      <div id="menu-items-wrap"><div class="loading-note">جاري التحميل...</div></div>
+    </section>
+
+    <section class="block">
+      <h2>💬 رسائل الدعم</h2>
+      <div class="pay-tabs">
+        <button class="pay-tab active" id="suptab-open" onclick="switchSupportTab('open')">🟡 مفتوحة</button>
+        <button class="pay-tab" id="suptab-answered" onclick="switchSupportTab('answered')">✔ اتردّ عليها</button>
+        <button class="pay-tab" id="suptab-closed" onclick="switchSupportTab('closed')">مغلقة</button>
+      </div>
+      <div id="support-wrap"><div class="loading-note">جاري التحميل...</div></div>
+    </section>
+
+    <section class="block">
+      <h2>🏆 المسابقات والجوائز</h2>
+      <div class="desc">تحكّم كامل: مين في الصدارة، إشعارات، إظهار/إخفاء البيانات (الترتيب الداخلي مايتأثرش)، عدد الجوائز، وشهادة تلقائية للكل عند الانتهاء</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="new-contest-name" placeholder="اسم مسابقة جديدة">
+        <button class="action-btn approve" onclick="createContest()">+ إنشاء مسابقة</button>
+      </div>
+      <div id="contests-wrap"><div class="loading-note">جاري التحميل...</div></div>
+    </section>
+
+    <section class="block">
+      <h2>🏆 أعلى 10 في لوحة الصدارة</h2>
+      <div class="desc">حسب عدد الدروس المكتملة (course_progress)</div>
+      <div id="leaderboard-wrap"><div class="loading-note">جاري التحميل...</div></div>
+    </section>
+
+    <section class="block">
+      <h2>🚩 حسابات بنفس الـ IP — للمراجعة اليدوية</h2>
+      <div class="desc">
+        ده مجرد مؤشر، مش دليل قاطع على خداع — ممكن يكون أكتر من شخص حقيقي بيستخدموا
+        نفس الشبكة (زي إخوات في البيت أو معمل كمبيوتر). القرار النهائي إنك تراجع
+        الإيميلات يدويًا قبل أي إجراء.
+      </div>
+      <div id="dupips-wrap"><div class="loading-note">جاري التحميل...</div></div>
+    </section>
+  </div>
+</main>
+
+<script>
+// ⚠️ عدّل السطر ده بإيميلك بالظبط زي ما هو مسجّل في Supabase
+const ADMIN_EMAIL = 'mlx7758657@gmail.com';
+
+const SUPABASE_URL = 'https://gumgztycbubrpnlqlvej.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_h4iyIIyWH9-xBGwac9C2SQ_AH0b6Lmk';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function initAdmin() {
+  const { data } = await supabaseClient.auth.getUser();
+  const user = data.user;
+
+  if (!user || user.email !== ADMIN_EMAIL) {
+    document.getElementById('gate-screen').style.display = 'none';
+    document.getElementById('denied-screen').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('gate-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('last-update').textContent = new Date().toLocaleString('ar-EG');
+  loadStats();
+  loadAgentSection();
+  loadSiteControl();
+  loadMenuItems();
+  loadSupportMessages();
+  loadContests();
+  searchStudent();
+}
+
+async function loadStats() {
+  const [usersRes, enrollRes, reviewsRes, leaderRes, dupRes, paymentsRes, plansRes] = await Promise.all([
+    supabaseClient.from('signup_ips').select('user_id', { count: 'exact', head: true }),
+    supabaseClient.from('course_enrollments').select('user_id', { count: 'exact', head: true }),
+    supabaseClient.from('course_reviews').select('rating'),
+    supabaseClient.from('course_progress').select('name, done_count, best_streak').order('done_count', { ascending: false }).limit(10),
+    supabaseClient.rpc('admin_duplicate_ips'),
+    supabaseClient.from('payment_requests').select('*').order('created_at', { ascending: false }),
+    supabaseClient.from('subscription_plans').select('*'),
+  ]);
+
+  document.getElementById('stat-users').textContent = usersRes.count ?? '—';
+  document.getElementById('stat-enrollments').textContent = enrollRes.count ?? '—';
+
+  const ratings = reviewsRes.data || [];
+  document.getElementById('stat-reviews').textContent = ratings.length;
+  const avg = ratings.length ? (ratings.reduce((s, r) => s + r.rating, 0) / ratings.length).toFixed(1) : '—';
+  document.getElementById('stat-avg-rating').textContent = avg;
+
+  renderLeaderboard(leaderRes.data || []);
+
+  const dupData = dupRes.data || [];
+  document.getElementById('stat-dup-ips').textContent = dupData.length;
+  renderDuplicateIps(dupData, dupRes.error);
+
+  window._plansById = Object.fromEntries((plansRes.data || []).map(p => [p.id, p]));
+  window._allPayments = paymentsRes.data || [];
+  window._paymentsError = paymentsRes.error;
+  window._activePayTab = window._activePayTab || 'pending';
+
+  const pendingCount = window._allPayments.filter(r => r.status === 'pending').length;
+  document.getElementById('stat-pending-payments').textContent = pendingCount;
+  document.getElementById('count-pending').textContent = pendingCount;
+  document.getElementById('count-approved').textContent = window._allPayments.filter(r => r.status === 'approved').length;
+  document.getElementById('count-rejected').textContent = window._allPayments.filter(r => r.status === 'rejected').length;
+
+  renderPayments();
+}
+
+function switchPayTab(tab) {
+  window._activePayTab = tab;
+  document.querySelectorAll('.pay-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('paytab-' + tab).classList.add('active');
+  renderPayments();
+}
+
+async function getProofSignedUrl(path) {
+  if (!path) return null;
+  const { data } = await supabaseClient.storage.from('payment-proofs').createSignedUrl(path, 3600);
+  return data ? data.signedUrl : null;
+}
+
+function renderPayments() {
+  const wrap = document.getElementById('payments-wrap');
+  if (window._paymentsError) { wrap.innerHTML = '<div class="empty-note">تعذّر تحميل الطلبات — تأكد إنك شغّلت setup_subscriptions.sql</div>'; return; }
+
+  const tab = window._activePayTab;
+  const rows = (window._allPayments || []).filter(r => r.status === tab);
+  const emptyMsgs = { pending: 'مفيش طلبات معلّقة دلوقتي ✅', approved: 'مفيش معاملات مقبولة لسه', rejected: 'مفيش معاملات مرفوضة لسه' };
+  if (!rows.length) { wrap.innerHTML = `<div class="empty-note">${emptyMsgs[tab]}</div>`; return; }
+
+  const walletNames = { vodafone_cash: 'Vodafone Cash', etisalat_cash: 'Etisalat Cash', orange_cash: 'Orange Cash', we_pay: 'WE Pay' };
+
+  wrap.innerHTML = `<table><thead><tr><th>الإيميل</th><th>الخطة</th><th>المحفظة</th><th>رقم التحويل</th><th>الإثبات</th><th>ملاحظة</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>
+    ${rows.map(r => {
+      const plan = window._plansById[r.plan_id];
+      let actionsHtml = '';
+      if (tab === 'pending') {
+        actionsHtml = `<button class="action-btn approve" onclick="reviewPayment(${r.id}, true)">✔ موافقة</button>
+                       <button class="action-btn reject" onclick="reviewPayment(${r.id}, false)">✕ رفض</button>`;
+      } else if (tab === 'approved') {
+        actionsHtml = `<button class="action-btn revoke" onclick="revokePayment(${r.id})">↩ إلغاء (الفلوس ما وصلتش)</button>`;
+      } else if (tab === 'rejected') {
+        actionsHtml = `<button class="action-btn approve" onclick="reviewPayment(${r.id}, true)">✔ قبول (وصلت متأخر)</button>`;
+      }
+      return `<tr id="pay-row-${r.id}">
+        <td>${escapeHtml(r.user_id.slice(0,8))}…</td>
+        <td>${plan ? escapeHtml(plan.name) + ' (' + plan.price_egp + 'ج)' : escapeHtml(r.plan_id)}</td>
+        <td>${walletNames[r.wallet_type] || escapeHtml(r.wallet_type)}</td>
+        <td>${escapeHtml(r.paid_from_phone)}</td>
+        <td><a href="#" class="proof-link" onclick="viewProof('${r.screenshot_path || ''}'); return false;">🖼 عرض الصورة</a></td>
+        <td>${escapeHtml(r.note || '—')}</td>
+        <td>${new Date(r.created_at).toLocaleString('ar-EG')}</td>
+        <td>${actionsHtml}</td>
+      </tr>`;
+    }).join('')}
+  </tbody></table>`;
+}
+
+async function viewProof(path) {
+  if (!path) { alert('مفيش صورة مرفوعة لهذا الطلب'); return; }
+  const url = await getProofSignedUrl(path);
+  if (url) window.open(url, '_blank'); else alert('تعذّر فتح الصورة');
+}
+
+async function reviewPayment(requestId, approve) {
+  const { data: reqData, error: fetchErr } = await supabaseClient.from('payment_requests').select('*').eq('id', requestId).single();
+  if (fetchErr || !reqData) { alert('تعذّر جلب بيانات الطلب'); return; }
+
+  const { data: adminData } = await supabaseClient.auth.getUser();
+
+  if (approve) {
+    const plan = window._plansById[reqData.plan_id];
+    const endsAt = plan && plan.duration_days ? new Date(Date.now() + plan.duration_days * 86400000).toISOString() : null;
+
+    // هل المستخدم ده دخل من رابط/كود وكيل؟
+    let promoCode = null;
+    const { data: signupRow } = await supabaseClient.from('signup_ips').select('promo_code').eq('user_id', reqData.user_id).maybeSingle();
+    if (signupRow && signupRow.promo_code) {
+      const { data: pc } = await supabaseClient.from('promo_codes').select('code, agent_id').eq('code', signupRow.promo_code).maybeSingle();
+      if (pc) promoCode = pc;
+    }
+
+    const { error: subErr } = await supabaseClient.from('subscriptions').insert({
+      user_id: reqData.user_id, plan_id: reqData.plan_id, status: 'active',
+      ends_at: endsAt, source: 'manual_payment', payment_request_id: requestId,
+      promo_code: promoCode ? promoCode.code : null,
+    });
+    if (subErr) { alert('حصل خطأ وإحنا بنفعّل الاشتراك: ' + subErr.message); return; }
+
+    await supabaseClient.from('payment_requests').update({ promo_code: promoCode ? promoCode.code : null }).eq('id', requestId);
+
+    // احتساب عمولة الوكيل (لو فيه كود مرتبط)
+    if (promoCode && plan) {
+      await creditAgentCommission(promoCode.agent_id, promoCode.code, requestId, plan.price_egp);
+    }
+  }
+
+  const { error: updErr } = await supabaseClient.from('payment_requests').update({
+    status: approve ? 'approved' : 'rejected',
+    reviewed_at: new Date().toISOString(),
+    reviewed_by: adminData.user.id,
+  }).eq('id', requestId);
+
+  if (updErr) { alert('حصل خطأ في تحديث حالة الطلب: ' + updErr.message); return; }
+  loadStats();
+}
+
+async function creditAgentCommission(agentId, promoCode, requestId, priceEgp) {
+  const { data: pctData } = await supabaseClient.rpc('agent_commission_pct', { uid: agentId });
+  const pct = pctData ?? 25;
+  const amount = Math.round(priceEgp * pct / 100 * 100) / 100;
+
+  await supabaseClient.from('agent_commissions').insert({
+    agent_id: agentId, payment_request_id: requestId, promo_code: promoCode,
+    amount_egp: amount, commission_type: 'referral',
+    note: `عمولة ${pct}% من اشتراك ${priceEgp}ج`,
+  });
+  await supabaseClient.from('agent_notifications').insert({
+    agent_id: agentId, message: `🎉 كسبت ${amount}ج عمولة من اشتراك جديد بكود ${promoCode}`,
+  });
+
+  // عمولة الإشراف (لو الوكيل ده جابه وكيل تاني — مستوى واحد بس)
+  const { data: agentRow } = await supabaseClient.from('agents').select('referred_by_agent_id').eq('user_id', agentId).maybeSingle();
+  if (agentRow && agentRow.referred_by_agent_id) {
+    const { data: settings } = await supabaseClient.from('agent_settings').select('recruit_supervision_pct, supervision_commission_pct').eq('id', 1).maybeSingle();
+    const supPct = settings ? (settings.recruit_supervision_pct ?? settings.supervision_commission_pct) : 2;
+    const supAmount = Math.round(priceEgp * supPct / 100 * 100) / 100;
+    await supabaseClient.from('agent_commissions').insert({
+      agent_id: agentRow.referred_by_agent_id, payment_request_id: requestId, promo_code: promoCode,
+      amount_egp: supAmount, commission_type: 'supervision',
+      note: `عمولة إشراف ${supPct}% من وكيل تحت إشرافك`,
+    });
+    await supabaseClient.from('agent_notifications').insert({
+      agent_id: agentRow.referred_by_agent_id, message: `👥 كسبت ${supAmount}ج عمولة إشراف من نشاط وكيل تحتك`,
+    });
+  }
+}
+
+async function revokePayment(requestId) {
+  if (!confirm('متأكد إنك عايز تلغي الاشتراك ده؟ (هيتحول الطلب لتبويب المرفوضة، وأي عمولة وكيل مرتبطة بيه هتتلغي)')) return;
+
+  const { error: cancelErr } = await supabaseClient.from('subscriptions')
+    .update({ status: 'cancelled' })
+    .eq('payment_request_id', requestId);
+  if (cancelErr) { alert('حصل خطأ في إلغاء الاشتراك: ' + cancelErr.message); return; }
+
+  await supabaseClient.from('agent_commissions').delete().eq('payment_request_id', requestId);
+
+  const { error: updErr } = await supabaseClient.from('payment_requests')
+    .update({ status: 'rejected', reviewed_at: new Date().toISOString() })
+    .eq('id', requestId);
+  if (updErr) { alert('حصل خطأ في تحديث حالة الطلب: ' + updErr.message); return; }
+
+  loadStats();
+}
+
+function renderLeaderboard(rows) {
+  const wrap = document.getElementById('leaderboard-wrap');
+  if (!rows.length) { wrap.innerHTML = '<div class="empty-note">لسه مفيش بيانات</div>'; return; }
+  wrap.innerHTML = `<table><thead><tr><th>#</th><th>الاسم</th><th>الدروس المكتملة</th><th>أطول سلسلة</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="leader-name">${escapeHtml(r.name)}</td><td>${r.done_count}</td><td>${r.best_streak}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function renderDuplicateIps(rows, error) {
+  const wrap = document.getElementById('dupips-wrap');
+  if (error) { wrap.innerHTML = '<div class="empty-note">تعذّر تحميل البيانات — تأكد إنك شغّلت ملف setup_admin_and_ip.sql وضفت نفسك في جدول admins</div>'; return; }
+  if (!rows.length) { wrap.innerHTML = '<div class="empty-note">مفيش أي IP متكرر لحد دلوقتي ✅</div>'; return; }
+  wrap.innerHTML = `<table><thead><tr><th>IP</th><th>عدد الحسابات</th><th>الإيميلات</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${escapeHtml(r.ip_address)}</td><td><span class="badge warn">${r.accounts_count}</span></td><td>${(r.emails || []).map(escapeHtml).join('<br>')}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function escapeHtml(str) {
+  if (str == null) return '';
+  return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ==================== الوكلاء ==================== */
+function switchAgentTab(tab) {
+  ['applications', 'payouts', 'list', 'settings'].forEach(t => {
+    document.getElementById('agtab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('agent-tab-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  if (tab === 'list') renderAgentsList();
+  if (tab === 'settings') loadLeaderboardSettings();
+  if (tab === 'applications') loadAgentApplications();
+}
+
+async function loadAgentSection() {
+  const { data: settings } = await supabaseClient.from('agent_settings').select('*').eq('id', 1).maybeSingle();
+  if (settings) document.getElementById('payout-min-display').textContent = settings.weekly_payout_min_egp;
+  loadAgentApplications();
+  renderAgentPayouts();
+}
+
+async function loadAgentApplications() {
+  const wrap = document.getElementById('agent-applications-wrap');
+  const { data, error } = await supabaseClient.from('agent_applications').select('*').eq('status', 'pending').order('created_at');
+  if (error) { wrap.innerHTML = '<div class="empty-note">تعذّر التحميل — تأكد إنك شغّلت setup_agents_v2.sql</div>'; return; }
+  if (!data || !data.length) { wrap.innerHTML = '<div class="empty-note">مفيش طلبات انضمام معلّقة</div>'; return; }
+
+  wrap.innerHTML = `<table><thead><tr><th>الإيميل</th><th>الكود المطلوب</th><th>دخل بكود وكيل؟</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>
+    ${data.map(a => `<tr id="app-row-${a.id}">
+      <td>${escapeHtml(a.email || '—')}</td>
+      <td class="tier-badge">${escapeHtml(a.requested_code)}</td>
+      <td>${a.referred_by_agent_code ? escapeHtml(a.referred_by_agent_code) : '—'}</td>
+      <td>${new Date(a.created_at).toLocaleDateString('ar-EG')}</td>
+      <td>
+        <button class="action-btn approve" onclick="approveApplication(${a.id})">✔ موافقة</button>
+        <button class="action-btn reject" onclick="rejectApplication(${a.id})">✕ رفض</button>
+      </td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function approveApplication(appId) {
+  const { data: app, error: fetchErr } = await supabaseClient.from('agent_applications').select('*').eq('id', appId).single();
+  if (fetchErr || !app) { alert('تعذّر جلب الطلب'); return; }
+
+  const { data: codeTaken } = await supabaseClient.from('promo_codes').select('code').eq('code', app.requested_code).maybeSingle();
+  if (codeTaken) { alert('⚠️ الكود ده بقى مستخدم من حد تاني، ارفض الطلب واطلب من المتقدّم يختار كود جديد'); return; }
+
+  let referredByAgentId = null, recruitBonus = 0;
+  if (app.referred_by_agent_code) {
+    const { data: refCode } = await supabaseClient.from('promo_codes').select('agent_id').eq('code', app.referred_by_agent_code).eq('code_type', 'agent_recruit').maybeSingle();
+    if (refCode) {
+      referredByAgentId = refCode.agent_id;
+      const { data: settings } = await supabaseClient.from('agent_settings').select('recruit_new_agent_bonus_pct').eq('id', 1).maybeSingle();
+      recruitBonus = settings ? settings.recruit_new_agent_bonus_pct : 5;
+    }
+  }
+
+  const { error: agentErr } = await supabaseClient.from('agents').insert({
+    user_id: app.user_id, email: app.email, display_name: app.display_name,
+    referred_by_agent_id: referredByAgentId, recruit_bonus_pct: recruitBonus,
+  });
+  if (agentErr) { alert('حصل خطأ في إنشاء حساب الوكيل: ' + agentErr.message); return; }
+
+  const { error: codeErr } = await supabaseClient.from('promo_codes').insert({ code: app.requested_code, agent_id: app.user_id, code_type: 'student' });
+  if (codeErr) { alert('حصل خطأ في إنشاء الكود: ' + codeErr.message); return; }
+
+  await supabaseClient.from('agent_applications').update({ status: 'approved', reviewed_at: new Date().toISOString() }).eq('id', appId);
+  await supabaseClient.from('agent_notifications').insert({ agent_id: app.user_id, message: `🎉 مبروك! اتقبلت كوكيل بكود ${app.requested_code}` });
+
+  document.getElementById('app-row-' + appId)?.remove();
+  alert('✅ اتقبل الطلب وبقى وكيل رسمي');
+}
+
+async function rejectApplication(appId) {
+  const reason = prompt('سبب الرفض (اختياري، هيفيد المتقدّم يعرف يعدّل إيه):', '') || '';
+  await supabaseClient.from('agent_applications').update({ status: 'rejected', reviewed_at: new Date().toISOString() }).eq('id', appId);
+  document.getElementById('app-row-' + appId)?.remove();
+}
+
+async function refreshPayoutRequests() {
+  const btn = event.currentTarget;
+  btn.disabled = true; btn.textContent = 'جاري التحديث...';
+
+  const { data: settings } = await supabaseClient.from('agent_settings').select('weekly_payout_min_egp').eq('id', 1).maybeSingle();
+  const minEgp = settings ? settings.weekly_payout_min_egp : 100;
+
+  const { data: agentsData } = await supabaseClient.from('agents').select('user_id, cashout_phone, cashout_wallet').eq('status', 'active');
+  const { data: pendingPayouts } = await supabaseClient.from('agent_payouts').select('agent_id').eq('status', 'pending');
+  const alreadyPending = new Set((pendingPayouts || []).map(p => p.agent_id));
+
+  let created = 0;
+  for (const a of (agentsData || [])) {
+    if (alreadyPending.has(a.user_id)) continue;
+    const { data: balance } = await supabaseClient.rpc('agent_balance', { uid: a.user_id });
+    if (balance != null && balance >= minEgp) {
+      await supabaseClient.from('agent_payouts').insert({
+        agent_id: a.user_id, amount_egp: balance,
+        cashout_phone: a.cashout_phone, cashout_wallet: a.cashout_wallet,
+      });
+      await supabaseClient.from('agent_notifications').insert({
+        agent_id: a.user_id, message: `💸 طلب سحب رصيدك (${balance}ج) اتسجّل، هيتحوّل خلال أسبوع`,
+      });
+      created++;
+    }
+  }
+  btn.disabled = false; btn.textContent = '🔄 تحديث طلبات السحب';
+  alert(created ? `✅ اتعمل ${created} طلب سحب جديد` : 'مفيش وكلاء وصلوا للحد الأدنى دلوقتي');
+  renderAgentPayouts();
+}
+
+async function renderAgentPayouts() {
+  const wrap = document.getElementById('agent-payouts-wrap');
+  const { data, error } = await supabaseClient.from('agent_payouts').select('*').eq('status', 'pending').order('created_at');
+  if (error) { wrap.innerHTML = '<div class="empty-note">تعذّر التحميل — تأكد إنك شغّلت setup_agents.sql</div>'; return; }
+  if (!data || !data.length) { wrap.innerHTML = '<div class="empty-note">مفيش طلبات سحب معلّقة</div>'; return; }
+
+  const walletNames = { vodafone_cash: 'Vodafone Cash', etisalat_cash: 'Etisalat Cash', orange_cash: 'Orange Cash', we_pay: 'WE Pay' };
+  wrap.innerHTML = `<table><thead><tr><th>الوكيل</th><th>المبلغ</th><th>المحفظة</th><th>الرقم</th><th>تاريخ الطلب</th><th>إجراء</th></tr></thead><tbody>
+    ${data.map(p => `<tr id="payout-row-${p.id}">
+      <td>${escapeHtml(p.agent_id.slice(0,8))}…</td>
+      <td>${p.amount_egp}ج</td>
+      <td>${walletNames[p.cashout_wallet] || '—'}</td>
+      <td>${escapeHtml(p.cashout_phone || '—')}</td>
+      <td>${new Date(p.created_at).toLocaleDateString('ar-EG')}</td>
+      <td><button class="action-btn approve" onclick="markPayoutPaid(${p.id}, '${p.agent_id}', ${p.amount_egp})">✔ تم التحويل</button></td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function markPayoutPaid(payoutId, agentId, amount) {
+  if (!confirm(`أكدت إنك حوّلت ${amount}ج للوكيل ده فعليًا؟`)) return;
+  await supabaseClient.from('agent_payouts').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', payoutId);
+  await supabaseClient.from('agent_notifications').insert({ agent_id: agentId, message: `✅ تم تحويل ${amount}ج لمحفظتك` });
+  document.getElementById('payout-row-' + payoutId)?.remove();
+}
+
+async function renderAgentsList() {
+  const wrap = document.getElementById('agents-list-wrap');
+  wrap.innerHTML = '<div class="loading-note">جاري التحميل...</div>';
+  const { data, error } = await supabaseClient.from('agents').select('*').order('created_at', { ascending: false });
+  if (error) { wrap.innerHTML = '<div class="empty-note">تعذّر التحميل — تأكد إنك شغّلت setup_agents.sql</div>'; return; }
+  if (!data || !data.length) { wrap.innerHTML = '<div class="empty-note">مفيش وكلاء لسه</div>'; return; }
+
+  const rows = await Promise.all(data.map(async a => {
+    const { data: count } = await supabaseClient.rpc('agent_referral_count', { uid: a.user_id });
+    const { data: usd } = await supabaseClient.rpc('agent_total_usd', { uid: a.user_id });
+    const { data: balance } = await supabaseClient.rpc('agent_balance', { uid: a.user_id });
+    return { ...a, referrals: count ?? 0, usd: usd ?? 0, balance: balance ?? 0 };
+  }));
+
+  wrap.innerHTML = `<table><thead><tr><th>الإيميل</th><th>الاسم</th><th>عدد المشتركين</th><th>الدولار</th><th>الرصيد</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
+    ${rows.map(a => `<tr id="agent-row-${a.user_id}">
+      <td>${escapeHtml(a.email || '—')}</td>
+      <td>${escapeHtml(a.agent_display_name || a.display_name || '—')}</td>
+      <td>${a.referrals}</td>
+      <td>$${a.usd.toFixed(1)}</td>
+      <td>${a.balance}ج</td>
+      <td>${a.status === 'banned' ? '<span class="badge warn">محظور</span>' : '✅ نشط'}</td>
+      <td>${a.status === 'banned'
+        ? `<button class="action-btn approve" onclick="unbanAgent('${a.user_id}')">فكّ الحظر</button>`
+        : `<button class="action-btn reject" onclick="banAgent('${a.user_id}')">حظر</button>`}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function banAgent(agentId) {
+  const reason = prompt('سبب الحظر (هيتسجّل للرجوع له بعدين):');
+  if (reason === null) return;
+  await supabaseClient.from('agents').update({ status: 'banned', ban_reason: reason }).eq('user_id', agentId);
+  renderAgentsList();
+}
+
+async function unbanAgent(agentId) {
+  if (!confirm('متأكد إنك عايز تفكّ الحظر عن الوكيل ده؟')) return;
+  await supabaseClient.from('agents').update({ status: 'active', ban_reason: null }).eq('user_id', agentId);
+  renderAgentsList();
+}
+
+async function loadLeaderboardSettings() {
+  const { data } = await supabaseClient.from('agent_leaderboard_settings').select('*').eq('id', 1).maybeSingle();
+  if (data) {
+    document.getElementById('lb-show-count').value = String(data.show_count);
+    document.getElementById('lb-show-numbers').checked = data.show_numbers;
+  }
+}
+
+async function saveLeaderboardSettings() {
+  const showCount = parseInt(document.getElementById('lb-show-count').value, 10);
+  const showNumbers = document.getElementById('lb-show-numbers').checked;
+  const { error } = await supabaseClient.from('agent_leaderboard_settings').update({
+    show_count: showCount, show_numbers: showNumbers,
+  }).eq('id', 1);
+  alert(error ? 'حصل خطأ: ' + error.message : '✅ اتحفظت الإعدادات');
+}
+
+/* ==================== تعديل تقدّم طالب ==================== */
+const ALL_LESSON_IDS = Array.from({ length: 24 }, (_, i) => i + 1);
+let _editingStudent = null;
+let _editingStudentMeta = null;
+
+let _allStudents = [];
+
+async function searchStudent() {
+  const resultsEl = document.getElementById('student-search-results');
+  resultsEl.innerHTML = '<div class="loading-note">جاري تحميل كل الطلاب...</div>';
+  const { data, error } = await supabaseClient.from('signup_ips').select('user_id, email, display_name').order('created_at', { ascending: false }).limit(1000);
+  if (error) { resultsEl.innerHTML = '<div class="empty-note">تعذّر التحميل: ' + error.message + '</div>'; return; }
+  _allStudents = data || [];
+  document.getElementById('student-count-note').textContent = `إجمالي ${_allStudents.length} طالب — اكتب في الخانة فوق للفلترة الفورية`;
+  renderStudentList(_allStudents);
+}
+
+function filterStudentList() {
+  const term = document.getElementById('student-search').value.trim().toLowerCase();
+  if (!term) { renderStudentList(_allStudents); return; }
+  const filtered = _allStudents.filter(u =>
+    (u.email && u.email.toLowerCase().includes(term)) ||
+    (u.display_name && u.display_name.toLowerCase().includes(term))
+  );
+  renderStudentList(filtered);
+}
+
+function renderStudentList(list) {
+  const resultsEl = document.getElementById('student-search-results');
+  if (!list.length) { resultsEl.innerHTML = '<div class="empty-note">مفيش نتائج</div>'; return; }
+  resultsEl.innerHTML = list.map(u => `<div class="courses-dropdown-item" style="cursor:pointer;border-bottom:1px solid var(--border);" onclick='openStudentEditor(${JSON.stringify(u.user_id)}, ${JSON.stringify(u.email)}, ${JSON.stringify(u.display_name)})'>${escapeHtml(u.email)} ${u.display_name ? '— ' + escapeHtml(u.display_name) : ''}</div>`).join('');
+}
+
+function quickJumpToLesson() {
+  const n = parseInt(document.getElementById('quick-lesson-jump').value, 10);
+  if (isNaN(n) || n < 0 || n > 24) { alert('اكتب رقم من 0 لـ 24'); return; }
+  document.querySelectorAll('#student-lessons-grid input[type="checkbox"]').forEach(cb => {
+    const lessonId = parseInt(cb.dataset.lesson, 10);
+    cb.checked = lessonId <= n;
+    toggleLessonBox(lessonId, cb.checked);
+  });
+}
+
+async function openStudentEditor(userId, email, displayName) {
+  _editingStudent = userId;
+  const { data } = await supabaseClient.from('course_progress').select('completed_lessons, name, best_streak').eq('course_id', 'grammar').eq('user_id', userId).maybeSingle();
+  _editingStudentMeta = {
+    name: (data && data.name) || displayName || email,
+    best_streak: (data && data.best_streak) || 0,
+  };
+  const done = new Set((data && data.completed_lessons) || []);
+  const grid = document.getElementById('student-lessons-grid');
+  grid.innerHTML = ALL_LESSON_IDS.map(id => `
+    <label style="display:flex;align-items:center;justify-content:center;flex-direction:column;background:${done.has(id) ? 'var(--green)' : 'var(--surface2)'};border-radius:8px;padding:8px 4px;cursor:pointer;font-weight:800;font-size:.8rem;" id="lesson-box-${id}">
+      <input type="checkbox" data-lesson="${id}" ${done.has(id) ? 'checked' : ''} onchange="toggleLessonBox(${id}, this.checked)" style="margin-bottom:2px;">
+      ${id}
+    </label>`).join('');
+  document.getElementById('student-lessons-editor').style.display = 'block';
+  document.getElementById('student-search-results').innerHTML = `<div class="empty-note">بتعدّل تقدّم: ${escapeHtml(email)}</div>`;
+}
+
+function toggleLessonBox(id, checked) {
+  document.getElementById('lesson-box-' + id).style.background = checked ? 'var(--green)' : 'var(--surface2)';
+}
+
+function markAllLessons(mark) {
+  document.querySelectorAll('#student-lessons-grid input[type="checkbox"]').forEach(cb => {
+    cb.checked = mark;
+    toggleLessonBox(parseInt(cb.dataset.lesson, 10), mark);
+  });
+}
+
+async function saveStudentProgress() {
+  if (!_editingStudent) return;
+  const completed = Array.from(document.querySelectorAll('#student-lessons-grid input[type="checkbox"]:checked')).map(cb => parseInt(cb.dataset.lesson, 10));
+  const { error } = await supabaseClient.from('course_progress').upsert({
+    course_id: 'grammar', user_id: _editingStudent,
+    name: _editingStudentMeta?.name || 'طالب', done_count: completed.length,
+    best_streak: _editingStudentMeta?.best_streak || 0,
+    completed_lessons: completed, updated_at: new Date().toISOString(),
+  }, { onConflict: 'course_id,user_id' });
+  alert(error ? 'حصل خطأ: ' + error.message : '✅ اتحفظ التعديل — هيظهر للطالب أول ما يفتح صفحة الكورس تاني');
+}
+
+initAdmin();
+
+/* ==================== التحكم الكامل بالموقع ==================== */
+async function loadSiteControl() {
+  const { data } = await supabaseClient.from('site_settings').select('*').eq('id', 1).maybeSingle();
+  if (data) {
+    document.getElementById('site-name-input').value = data.site_name || '';
+    document.getElementById('maintenance-toggle').checked = data.maintenance_mode;
+    document.getElementById('maintenance-message').value = data.maintenance_message || '';
+  }
+}
+
+async function saveSiteName() {
+  const name = document.getElementById('site-name-input').value.trim();
+  if (!name) { alert('اكتب اسم صحيح'); return; }
+  const { error } = await supabaseClient.from('site_settings').update({ site_name: name }).eq('id', 1);
+  alert(error ? 'حصل خطأ: ' + error.message : '✅ اتحفظ اسم الموقع وهيظهر في كل الصفحات');
+}
+
+async function saveMaintenanceMode() {
+  const on = document.getElementById('maintenance-toggle').checked;
+  const msg = document.getElementById('maintenance-message').value.trim();
+  const { error } = await supabaseClient.from('site_settings').update({
+    maintenance_mode: on,
+    maintenance_message: msg || 'الموقع متوقف مؤقتًا للتحديثات، هيرجع قريبًا 🛠️',
+  }).eq('id', 1);
+  document.getElementById('maintenance-status').textContent = error ? 'حصل خطأ' : (on ? '🛑 الموقع متوقف دلوقتي لكل المستخدمين' : '✅ الموقع شغال عادي');
+}
+
+/* ==================== عناصر تبويب "أخرى" ==================== */
+async function loadMenuItems() {
+  const wrap = document.getElementById('menu-items-wrap');
+  const { data, error } = await supabaseClient.from('menu_items').select('*').order('sort_order');
+  if (error || !data) { wrap.innerHTML = '<div class="empty-note">تعذّر التحميل — تأكد إنك شغّلت setup_site_control.sql</div>'; return; }
+  wrap.innerHTML = data.map(m => `
+    <label style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;font-weight:700;font-size:.85rem;">
+      <input type="checkbox" ${m.visible ? 'checked' : ''} onchange="toggleMenuItem('${m.id}', this.checked)" style="width:18px;height:18px;">
+      ${m.icon} ${escapeHtml(m.label)} ${!m.url ? '<span class="badge warn">مفيش رابط لسه</span>' : ''}
+    </label>`).join('');
+}
+
+async function toggleMenuItem(id, visible) {
+  await supabaseClient.from('menu_items').update({ visible }).eq('id', id);
+}
+
+/* ==================== رسائل الدعم ==================== */
+window._activeSupportTab = 'open';
+async function switchSupportTab(tab) {
+  window._activeSupportTab = tab;
+  ['open', 'answered', 'closed'].forEach(t => document.getElementById('suptab-' + t).classList.toggle('active', t === tab));
+  loadSupportMessages();
+}
+
+async function loadSupportMessages() {
+  const wrap = document.getElementById('support-wrap');
+  const { data, error } = await supabaseClient.from('support_messages').select('*').eq('status', window._activeSupportTab).order('created_at', { ascending: false });
+  if (error) { wrap.innerHTML = '<div class="empty-note">تعذّر التحميل — تأكد إنك شغّلت setup_site_control.sql</div>'; return; }
+  if (!data || !data.length) { wrap.innerHTML = '<div class="empty-note">مفيش رسائل هنا</div>'; return; }
+  wrap.innerHTML = data.map(m => `
+    <div style="border-bottom:1px solid var(--border);padding:14px 0;">
+      <div style="font-weight:800;font-size:.85rem;margin-bottom:4px;">${escapeHtml(m.email || 'مستخدم')} <span style="color:var(--muted);font-weight:400;font-size:.75rem;">— ${escapeHtml(m.page_source || '')} — ${new Date(m.created_at).toLocaleString('ar-EG')}</span></div>
+      <div style="font-size:.85rem;margin-bottom:8px;">${escapeHtml(m.message)}</div>
+      ${m.admin_reply ? `<div style="background:var(--surface2);border-radius:8px;padding:8px 12px;font-size:.8rem;margin-bottom:8px;">ردّك: ${escapeHtml(m.admin_reply)}</div>` : ''}
+      ${window._activeSupportTab !== 'closed' ? `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input type="text" placeholder="اكتب ردّ..." id="reply-${m.id}" style="flex:1;min-width:160px;padding:6px 10px;font-size:.8rem;">
+          <button class="action-btn approve" onclick="replySupportMessage(${m.id})">إرسال الرد</button>
+          <button class="action-btn reject" onclick="closeSupportMessage(${m.id})">إغلاق</button>
+        </div>` : ''}
+    </div>`).join('');
+}
+
+async function replySupportMessage(id) {
+  const reply = document.getElementById('reply-' + id).value.trim();
+  if (!reply) return;
+  await supabaseClient.from('support_messages').update({ admin_reply: reply, status: 'answered', replied_at: new Date().toISOString() }).eq('id', id);
+  loadSupportMessages();
+}
+
+async function closeSupportMessage(id) {
+  await supabaseClient.from('support_messages').update({ status: 'closed' }).eq('id', id);
+  loadSupportMessages();
+}
+
+/* ==================== المسابقات والجوائز ==================== */
+async function loadContests() {
+  const wrap = document.getElementById('contests-wrap');
+  const { data, error } = await supabaseClient.from('contests').select('*').order('created_at', { ascending: false });
+  if (error) { wrap.innerHTML = '<div class="empty-note">تعذّر التحميل — تأكد إنك شغّلت setup_site_control.sql</div>'; return; }
+  if (!data || !data.length) { wrap.innerHTML = '<div class="empty-note">لسه مفيش مسابقات</div>'; return; }
+
+  wrap.innerHTML = data.map(c => `
+    <div style="border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div style="font-weight:900;">${escapeHtml(c.name)} <span class="badge ${c.status === 'active' ? '' : 'warn'}" style="background:${c.status === 'active' ? '#10b98122' : '#64748b22'};color:${c.status === 'active' ? 'var(--green)' : 'var(--muted)'};">${c.status === 'active' ? 'شغالة' : c.status === 'ended' ? 'انتهت' : 'مسودة'}</span></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.78rem;cursor:pointer;"><input type="checkbox" ${c.visible_to_users ? 'checked' : ''} onchange="toggleContestVisibility(${c.id}, this.checked)"> ظاهرة للمستخدمين</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <select id="contest-status-${c.id}" onchange="updateContestStatus(${c.id}, this.value)">
+          <option value="draft" ${c.status === 'draft' ? 'selected' : ''}>مسودة</option>
+          <option value="active" ${c.status === 'active' ? 'selected' : ''}>شغالة</option>
+          <option value="ended" ${c.status === 'ended' ? 'selected' : ''}>انتهت</option>
+        </select>
+        <select id="contest-max-${c.id}" onchange="updateContestMax(${c.id}, this.value)">
+          <option value="10" ${c.max_shown_count === 10 ? 'selected' : ''}>أظهر 10</option>
+          <option value="20" ${c.max_shown_count === 20 ? 'selected' : ''}>أظهر 20</option>
+          <option value="100" ${c.max_shown_count === 100 ? 'selected' : ''}>أظهر 100</option>
+        </select>
+        <button class="action-btn approve" onclick="managePrizes(${c.id})">🏆 الجوائز</button>
+        ${c.status === 'ended' ? `<button class="action-btn revoke" onclick="generateContestCertificates(${c.id}, '${escapeHtml(c.name).replace(/'/g,"\\'")}')">🎓 ولّد شهادات الكل</button>` : ''}
+      </div>
+      <div id="prizes-${c.id}" style="display:none;background:var(--surface2);border-radius:8px;padding:12px;margin-top:8px;"></div>
+    </div>`).join('');
+}
+
+async function createContest() {
+  const name = document.getElementById('new-contest-name').value.trim();
+  if (!name) return;
+  const { error } = await supabaseClient.from('contests').insert({ name });
+  if (error) { alert('حصل خطأ: ' + error.message); return; }
+  document.getElementById('new-contest-name').value = '';
+  loadContests();
+}
+
+async function toggleContestVisibility(id, visible) {
+  await supabaseClient.from('contests').update({ visible_to_users: visible }).eq('id', id);
+}
+async function updateContestStatus(id, status) {
+  await supabaseClient.from('contests').update({ status }).eq('id', id);
+  loadContests();
+}
+async function updateContestMax(id, val) {
+  await supabaseClient.from('contests').update({ max_shown_count: parseInt(val, 10) }).eq('id', id);
+}
+
+async function managePrizes(contestId) {
+  const el = document.getElementById('prizes-' + contestId);
+  const isOpen = el.style.display === 'block';
+  if (isOpen) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const { data } = await supabaseClient.from('contest_prizes').select('*').eq('contest_id', contestId).order('rank');
+  const rows = data || [];
+  el.innerHTML = `
+    <div style="font-weight:800;font-size:.82rem;margin-bottom:8px;">الجوائز (المراكز اللي بعدها بدون جايزة = شرف وتحفيز بس)</div>
+    <div id="prize-rows-${contestId}">
+      ${rows.map(p => `<div style="display:flex;gap:6px;margin-bottom:6px;"><input type="number" value="${p.rank}" style="width:60px;" class="prize-rank"><input type="text" value="${escapeHtml(p.prize_text)}" style="flex:1;" class="prize-text"></div>`).join('')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button class="action-btn secondary" onclick="addPrizeRow(${contestId})" style="background:var(--surface);color:var(--text);">+ إضافة مركز</button>
+      <button class="action-btn approve" onclick="savePrizes(${contestId})">💾 حفظ الجوائز</button>
+    </div>`;
+}
+
+function addPrizeRow(contestId) {
+  const wrap = document.getElementById('prize-rows-' + contestId);
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;margin-bottom:6px;';
+  row.innerHTML = `<input type="number" placeholder="المركز" style="width:60px;" class="prize-rank"><input type="text" placeholder="الجائزة" style="flex:1;" class="prize-text">`;
+  wrap.appendChild(row);
+}
+
+async function savePrizes(contestId) {
+  const wrap = document.getElementById('prize-rows-' + contestId);
+  const ranks = wrap.querySelectorAll('.prize-rank');
+  const texts = wrap.querySelectorAll('.prize-text');
+  await supabaseClient.from('contest_prizes').delete().eq('contest_id', contestId);
+  const rows = [];
+  ranks.forEach((r, i) => {
+    if (r.value && texts[i].value.trim()) rows.push({ contest_id: contestId, rank: parseInt(r.value, 10), prize_text: texts[i].value.trim() });
+  });
+  if (rows.length) await supabaseClient.from('contest_prizes').insert(rows);
+  alert('✅ اتحفظت الجوائز');
+}
+
+async function generateContestCertificates(contestId, contestName) {
+  if (!confirm(`هتتولّد شهادة لكل مشترك في "${contestName}" برقم مركزه. متأكد؟`)) return;
+  const { data: results } = await supabaseClient.from('contest_results').select('*').eq('contest_id', contestId).order('rank');
+  if (!results || !results.length) { alert('مفيش نتائج مسجّلة للمسابقة دي لسه'); return; }
+  for (const r of results) {
+    await generateContestCertificatePDF({ studentName: r.display_name, contestName, rank: r.rank });
+    await new Promise(res => setTimeout(res, 300));
+  }
+}
+</script>
+</body>
+</html>

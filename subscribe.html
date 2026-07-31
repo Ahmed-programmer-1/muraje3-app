@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الاشتراك — مُراجِع</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<style>
+  :root {
+    --bg:#0a0e1a; --surface:#111827; --surface2:#1a2235; --accent:#3b82f6; --accent2:#06b6d4;
+    --gold:#f59e0b; --green:#10b981; --red:#ef4444; --text:#f1f5f9; --muted:#64748b; --border:#1e293b;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:'Cairo',sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--border); background:var(--surface); }
+  .logo { font-family:'Tajawal',sans-serif; font-weight:900; font-size:1.3rem; color:var(--accent2); }
+  .back-link { color:var(--muted); text-decoration:none; font-weight:700; font-size:.85rem; cursor:pointer; background:none; border:none; font-family:'Cairo',sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:36px 20px 60px; }
+  h1 { font-size:1.5rem; font-weight:900; text-align:center; margin-bottom:6px; }
+  .subtitle { text-align:center; color:var(--muted); font-size:.9rem; margin-bottom:20px; }
+  .features-list { max-width:520px; margin:0 auto 34px; display:flex; flex-direction:column; gap:10px; }
+  .feature-item { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 16px; font-size:.85rem; line-height:1.6; }
+  .feature-item b { color:var(--gold); }
+
+  .plans-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:24px; }
+  .plan-card { background:var(--surface); border:2px solid var(--border); border-radius:16px; padding:22px 16px; text-align:center; cursor:pointer; transition:.2s; position:relative; }
+  .plan-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .plan-card.selected { border-color:var(--accent2); background:var(--surface2); box-shadow:0 0 0 3px #06b6d433; }
+  .plan-card .badge-best { position:absolute; top:-10px; right:50%; transform:translateX(50%); background:var(--gold); color:#1a1200; font-size:.65rem; font-weight:900; padding:3px 12px; border-radius:20px; white-space:nowrap; }
+  .plan-card .badge-discount { display:inline-block; margin-top:6px; background:#10b98122; color:var(--green); font-size:.68rem; font-weight:900; padding:2px 10px; border-radius:20px; }
+  .plan-card .pname { font-weight:900; font-size:1rem; margin-bottom:10px; }
+  .plan-card .pprice { font-size:1.8rem; font-weight:900; color:var(--accent2); }
+  .plan-card .pprice span { font-size:.75rem; color:var(--muted); font-weight:700; }
+
+  .choose-btn { display:block; width:100%; max-width:280px; margin:0 auto; padding:14px; border:none; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-weight:900; font-size:.95rem; cursor:pointer; }
+  .choose-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+  section.block { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:20px; }
+  section.block h2 { font-size:1rem; font-weight:900; margin:0 0 14px; }
+
+  .wallets-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px; }
+  .wallet-card { border:2px solid var(--border); border-radius:14px; padding:16px 10px; text-align:center; cursor:pointer; transition:.2s; font-weight:900; font-size:.85rem; }
+  .wallet-card:hover { border-color:var(--accent); }
+  .wallet-card.selected { border-color:var(--accent2); background:var(--surface2); box-shadow:0 0 0 3px #06b6d433; }
+  .wallet-card .wicon { font-size:1.6rem; display:block; margin-bottom:6px; }
+
+  .wallet-number-box { display:none; background:var(--surface2); border-radius:12px; padding:14px 16px; text-align:center; margin-bottom:18px; }
+  .wallet-number-box.show { display:block; }
+  .wallet-number-box .num { font-size:1.3rem; font-weight:900; color:var(--gold); letter-spacing:1px; }
+
+  label { display:block; font-size:.82rem; font-weight:800; margin:14px 0 6px; }
+  input { width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-family:'Cairo',sans-serif; font-size:.9rem; }
+  input[type="file"] { padding:10px; }
+  #screenshot-preview { max-width:180px; border-radius:10px; margin-top:10px; display:none; }
+  .submit-btn { width:100%; margin-top:20px; padding:14px; border:none; border-radius:12px; background:linear-gradient(135deg,var(--green),#059669); color:#fff; font-weight:900; font-size:.95rem; cursor:pointer; }
+  .submit-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .status-msg { text-align:center; padding:16px; border-radius:12px; font-weight:800; margin-top:16px; display:none; }
+  .status-msg.ok { background:#10b98122; color:var(--green); display:block; }
+  .status-msg.err { background:#ef444422; color:var(--red); display:block; }
+  #login-needed { text-align:center; padding:60px 20px; color:var(--muted); }
+  .step-nav { text-align:center; margin-bottom:20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span data-site-name>مُراجِع</span> 📚</div>
+  <a class="back-link" href="index2.html">↩ رجوع للموقع</a>
+</header>
+
+<main>
+  <h1>اشترك في <span data-site-name>مُراجِع</span></h1>
+  <div class="subtitle">افتح كل مميزات الموقع بلا حدود</div>
+  <div class="features-list">
+    <div class="feature-item">📄 <b>تحميل ملخصات الدروس PDF</b> — احتفظ بيها على جهازك وراجعها في أي وقت</div>
+    <div class="feature-item">🚫 <b>تصفح بدون إعلانات نهائيًا</b> — تجربة تعلّم مريحة من غير مقاطعة</div>
+    <div class="feature-item">🏆 <b>دخول مسابقات مميزة</b> — بجوائز حصرية للمشتركين بس</div>
+    <div class="feature-item">🔓 <b>وصول لكل الكورسات الحصرية</b> — أول ما تتضاف، من غير أي تكلفة زيادة</div>
+  </div>
+
+  <div id="login-needed" style="display:none;">لازم تسجّل دخول الأول عشان تشترك. <a href="index.html" style="color:var(--accent2);">تسجيل الدخول</a></div>
+
+  <!-- الخطوة 1: اختيار الباقة -->
+  <div id="step-1">
+    <div class="plans-grid" id="plans-grid"><div style="grid-column:1/-1;text-align:center;color:var(--muted);">جاري تحميل الباقات...</div></div>
+    <button class="choose-btn" id="choose-btn" disabled onclick="goToStep2()">اختيار ←</button>
+  </div>
+
+  <!-- الخطوة 2: الدفع -->
+  <div id="step-2" style="display:none;">
+    <div class="step-nav"><button class="back-link" onclick="goToStep1()">→ رجوع لاختيار باقة تانية</button></div>
+
+    <section class="block">
+      <h2 id="selected-plan-title"></h2>
+      <div class="wallets-grid" id="wallets-grid">
+        <div class="wallet-card" onclick="selectWallet('vodafone_cash', event)"><span class="wicon">🔴</span>Vodafone Cash</div>
+        <div class="wallet-card" onclick="selectWallet('etisalat_cash', event)"><span class="wicon">🟢</span>Etisalat Cash</div>
+        <div class="wallet-card" onclick="selectWallet('orange_cash', event)"><span class="wicon">🟠</span>Orange Cash</div>
+        <div class="wallet-card" onclick="selectWallet('we_pay', event)"><span class="wicon">🟣</span>WE Pay</div>
+      </div>
+
+      <div class="wallet-number-box" id="wallet-number-box">
+        حوّل المبلغ على الرقم ده:<br>
+        <span class="num" id="wallet-number-display"></span>
+      </div>
+
+      <label>رقم موبايلك اللي هتحوّل منه</label>
+      <input type="tel" id="paid-phone" placeholder="01xxxxxxxxx">
+
+      <label>ارفع صورة سكرين شوت التحويل</label>
+      <input type="file" id="screenshot-file" accept="image/*">
+      <img id="screenshot-preview">
+
+      <label>أي ملاحظة إضافية (اختياري)</label>
+      <input type="text" id="note" placeholder="مثال: حوّلت الساعة 8 بالليل">
+
+      <button class="submit-btn" id="submit-btn" disabled onclick="submitPaymentRequest()">تأكيد الطلب</button>
+      <div class="status-msg" id="status-msg"></div>
+      <div style="text-align:center;color:var(--muted);font-size:.78rem;margin-top:10px;">⏱️ هيتفعّل اشتراكك خلال 24 ساعة كحد أقصى من مراجعة التحويل</div>
+    </section>
+  </div>
+</main>
+
+<div id="shared-footer-slot"></div>
+<script src="site-init.js" defer></script>
+
+<script>
+const SUPABASE_URL = 'https://gumgztycbubrpnlqlvej.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_h4iyIIyWH9-xBGwac9C2SQ_AH0b6Lmk';
+let supabaseClient = null;
+let currentUser = null;
+let selectedPlan = null;
+let selectedWallet = null;
+let selectedFile = null;
+let plansData = [];
+
+// ⚠️ عدّل الأرقام دي بأرقامك الحقيقية بتاعة كل محفظة
+const WALLET_NUMBERS = {
+  vodafone_cash: '010xxxxxxxx',
+  etisalat_cash: '011xxxxxxxx',
+  orange_cash:   '012xxxxxxxx',
+  we_pay:        '015xxxxxxxx',
+};
+
+async function initPage() {
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  if (typeof initSiteControl === 'function') initSiteControl();
+  const { data } = await supabaseClient.auth.getUser();
+  currentUser = data.user;
+  if (!currentUser) {
+    document.getElementById('step-1').style.display = 'none';
+    document.getElementById('login-needed').style.display = 'block';
+    return;
+  }
+  loadPlans();
+}
+
+async function loadPlans() {
+  const { data, error } = await supabaseClient.from('subscription_plans').select('*').eq('visible', true).order('sort_order');
+  const grid = document.getElementById('plans-grid');
+  if (error || !data || !data.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);">تعذّر تحميل الباقات، حدّث الصفحة وجرّب تاني</div>';
+    return;
+  }
+  plansData = data;
+  grid.innerHTML = data.map(p => `
+    <div class="plan-card" id="plan-${p.id}" onclick="selectPlan('${p.id}')">
+      ${p.id === 'yearly' ? '<span class="badge-best">الأفضل قيمة</span>' : ''}
+      <div class="pname">${escapeHtml(p.name)}</div>
+      <div class="pprice">${p.price_egp}<span> جنيه</span></div>
+      ${p.discount_label ? `<span class="badge-discount">${escapeHtml(p.discount_label)}</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function selectPlan(id) {
+  selectedPlan = id;
+  document.querySelectorAll('.plan-card').forEach(el => el.classList.remove('selected'));
+  document.getElementById('plan-' + id).classList.add('selected');
+  document.getElementById('choose-btn').disabled = false;
+}
+
+function goToStep2() {
+  if (!selectedPlan) return;
+  const plan = plansData.find(p => p.id === selectedPlan);
+  document.getElementById('selected-plan-title').textContent = `💳 الدفع — ${plan.name} (${plan.price_egp} جنيه)`;
+  document.getElementById('step-1').style.display = 'none';
+  document.getElementById('step-2').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function goToStep1() {
+  document.getElementById('step-2').style.display = 'none';
+  document.getElementById('step-1').style.display = 'block';
+}
+
+function selectWallet(type, evt) {
+  selectedWallet = type;
+  document.querySelectorAll('.wallet-card').forEach(el => el.classList.remove('selected'));
+  evt.currentTarget.classList.add('selected');
+  document.getElementById('wallet-number-display').textContent = WALLET_NUMBERS[type];
+  document.getElementById('wallet-number-box').classList.add('show');
+  updateSubmitState();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('screenshot-file').addEventListener('change', (e) => {
+    selectedFile = e.target.files[0] || null;
+    const preview = document.getElementById('screenshot-preview');
+    if (selectedFile) {
+      preview.src = URL.createObjectURL(selectedFile);
+      preview.style.display = 'block';
+    } else {
+      preview.style.display = 'none';
+    }
+    updateSubmitState();
+  });
+  document.getElementById('paid-phone').addEventListener('input', updateSubmitState);
+});
+
+function updateSubmitState() {
+  const phone = document.getElementById('paid-phone').value.trim();
+  document.getElementById('submit-btn').disabled = !(selectedWallet && selectedFile && phone.length >= 8);
+}
+
+async function submitPaymentRequest() {
+  const phone = document.getElementById('paid-phone').value.trim();
+  const note = document.getElementById('note').value.trim();
+
+  if (!selectedWallet) { showStatus('اختر محفظة الدفع الأول', 'err'); return; }
+  if (!selectedFile) { showStatus('لازم ترفع صورة السكرين شوت', 'err'); return; }
+  if (!phone || phone.length < 8) { showStatus('اكتب رقم الموبايل اللي حوّلت منه صح', 'err'); return; }
+
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'جاري الرفع...';
+
+  const ext = (selectedFile.name.split('.').pop() || 'jpg').toLowerCase();
+  const path = `${currentUser.id}/${Date.now()}.${ext}`;
+  const { error: uploadErr } = await supabaseClient.storage.from('payment-proofs').upload(path, selectedFile);
+
+  if (uploadErr) {
+    showStatus('تعذّر رفع الصورة، جرّب تاني: ' + uploadErr.message, 'err');
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'تأكيد الطلب';
+    return;
+  }
+
+  const { error: insertErr } = await supabaseClient.from('payment_requests').insert({
+    user_id: currentUser.id,
+    plan_id: selectedPlan,
+    paid_from_phone: phone,
+    wallet_type: selectedWallet,
+    screenshot_path: path,
+    note: note || null,
+  });
+
+  if (insertErr) {
+    showStatus('حصل خطأ، جرّب تاني بعد شوية', 'err');
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'تأكيد الطلب';
+    return;
+  }
+
+  showStatus('✅ تم استلام طلبك! هيتفعّل اشتراكك خلال 24 ساعة كحد أقصى', 'ok');
+  submitBtn.textContent = 'تم الإرسال ✓';
+}
+
+function showStatus(msg, type) {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg;
+  el.className = 'status-msg ' + type;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+window.addEventListener('load', initPage);
+</script>
+</body>
+</html>
